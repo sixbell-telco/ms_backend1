@@ -12,3 +12,15 @@ Start studying bcg729 library, used by linphone for encoding g729
  ```
 gcc -I ../../../linphone/deploy/include main.c -o testPlay -L../../../linphone/deploy/lib -lmediastreamer_base -lortp -lbctoolbox -ldl -lpthread
 ```
+
+# Dependencies
+
+
+## All
+
+It seems to download everything needed by linphone, which work for us, because our
+app is taking the place of linphone
+
+```
+git clone git://git.linphone.org/linphone-desktop --recursive
+```
