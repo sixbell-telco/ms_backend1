@@ -21,6 +21,8 @@ gcc -I ../../../linphone/deploy/include main.c -o testPlay -L../../../linphone/d
 It seems to download everything needed by linphone, which work for us, because our
 app is taking the place of linphone
 
+[this is the link](https://askubuntu.com/questions/770298/how-can-a-current-version-of-linphone-be-installed)
+
 ```
 git clone git://git.linphone.org/linphone-desktop --recursive
 ```
