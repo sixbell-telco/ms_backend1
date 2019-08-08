@@ -10,8 +10,15 @@ int main() {
   ms_base_init();
 
   MSSndCard *sndcard;
-  sndcard = ms_snd_card_manager_get_default_card(ms_snd_card_manager_get());
+  MSSndCardManager *sndcardManager = ms_snd_card_manager_get();
+  if (sndcardManager == NULL) {
+    fprintf(stderr, "[ERROR] not able to get a soundcard manager\n");
+    return -1;
+  }
 
+  sndcard = ms_snd_card_manager_get_default_card(sndcardManager);
+
+  printf("0\n");
   /*audio capture filter */
   MSFilter *soundread = ms_snd_card_create_reader(sndcard);
   MSFilter *encoder = ms_filter_create_encoder("PCMU");
@@ -22,11 +29,14 @@ int main() {
 
   ms_filter_call_method(rtpsend, MS_RTP_SEND_SET_SESSION, rtp_session);
 
+  printf("1\n");
+
   int sr = 8000;
   int chan = 1;
 
   ms_filter_call_method(soundread, MS_FILTER_SET_SAMPLE_RATE, &sr);
   ms_filter_call_method(encoder, MS_FILTER_SET_SAMPLE_RATE, &sr);
+  printf("2\n");
 
   ms_filter_link(soundread, 0, encoder, 0);
   ms_filter_link(encoder, 0, rtpsend, 0);

@@ -10,7 +10,11 @@ Start studying bcg729 library, used by linphone for encoding g729
 # Compilation
 
  ```
-gcc -I ../../../linphone/deploy/include main.c -o testPlay -L../../../linphone/deploy/lib -lmediastreamer_base -lortp -lbctoolbox -ldl -lpthread
+gcc -I/home/christian/Sixbell/linphone/linphone-desktop/OUTPUT/desktop/include main.c -o testPlay -L/home/christian/Sixbell/linphone/linphone-desktop/OUTPUT/desktop/lib -lmediastreamer -lortp -lbctoolbox -ldl -lpthread -lm
+```
+
+```
+ export LD_LIBRARY_PATH=/home/christian/Sixbell/linphone/linphone-desktop/OUTPUT/desktop/lib:$LD_LIBRARY_PATH
 ```
 
 # Dependencies
