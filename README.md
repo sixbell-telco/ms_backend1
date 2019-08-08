@@ -17,6 +17,22 @@ gcc -I/home/christian/Sixbell/linphone/linphone-desktop/OUTPUT/desktop/include m
  export LD_LIBRARY_PATH=/home/christian/Sixbell/linphone/linphone-desktop/OUTPUT/desktop/lib:$LD_LIBRARY_PATH
 ```
 
+## mediastreamer2
+
+In 
+```
+/home/christian/Sixbell/linphone/linphone-desktop/linphone-sdk/mediastreamer2
+```
+
+Execute
+```
+cmake . -DCMAKE_INSTALL_PREFIX=/home/christian/Sixbell/linphone/linphone-desktop/OUTPUT/desktop -DCMAKE_PREFIX_PATH=/home/christian/Sixbell/linphone/linphone-desktop/OUTPUT/desktop -DENABLE_V4L=0 -DENABLE_SOUND=YES 
+```
+```
+make 
+make install
+```
+
 # Dependencies
 
 
