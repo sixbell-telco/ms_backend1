@@ -11,6 +11,8 @@ int main() {
   int i;
   ms_base_init();
 
+  rtp_profile_set_payload(&av_profile, 0, &payload_type_pcmu8000);
+
   _factory = ms_factory_new_with_voip();
 
   MSSndCard *sndcard = ms_snd_card_manager_get_default_playback_card(
@@ -33,7 +35,7 @@ int main() {
     return -1;
   }
 
-  MSFilter *rtpsend = ms_filter_new(MS_RTP_RECV_ID);
+  MSFilter *rtpsend = ms_factory_create_filter(_factory, MS_RTP_SEND_ID);
   if (rtpsend == NULL) {
     fprintf(stderr, "[ERROR] not able to get a rtpsend\n");
     return -1;
@@ -45,18 +47,16 @@ int main() {
     fprintf(stderr, "[ERROR] not able to get a rtp session\n");
     return -1;
   }
-  printf("0\n");
+
+  rtp_session_set_remote_addr(rtp_session, "0.0.0.0", 6002);
 
   ms_filter_call_method(rtpsend, MS_RTP_SEND_SET_SESSION, rtp_session);
-
-  printf("1\n");
 
   int sr = 8000;
   int chan = 1;
 
   ms_filter_call_method(soundread, MS_FILTER_SET_SAMPLE_RATE, &sr);
   ms_filter_call_method(encoder, MS_FILTER_SET_SAMPLE_RATE, &sr);
-  printf("2\n");
 
   ms_filter_link(soundread, 0, encoder, 0);
   ms_filter_link(encoder, 0, rtpsend, 0);
