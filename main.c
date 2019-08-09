@@ -5,27 +5,47 @@
 
 #include <ortp/rtpsession.h>
 
+static MSFactory *_factory = NULL;
+
 int main() {
   int i;
   ms_base_init();
 
-  MSSndCard *sndcard;
-  MSSndCardManager *sndcardManager = ms_snd_card_manager_get();
-  if (sndcardManager == NULL) {
-    fprintf(stderr, "[ERROR] not able to get a soundcard manager\n");
+  _factory = ms_factory_new_with_voip();
+
+  MSSndCard *sndcard = ms_snd_card_manager_get_default_playback_card(
+      ms_factory_get_snd_card_manager(_factory));
+  if (sndcard == NULL) {
+    fprintf(stderr, "[ERROR] not able to get a soundcard\n");
     return -1;
   }
 
-  sndcard = ms_snd_card_manager_get_default_card(sndcardManager);
-
-  printf("0\n");
   /*audio capture filter */
   MSFilter *soundread = ms_snd_card_create_reader(sndcard);
-  MSFilter *encoder = ms_filter_create_encoder("PCMU");
+  if (soundread == NULL) {
+    fprintf(stderr, "[ERROR] not able to get a sound reader\n");
+    return -1;
+  }
+
+  MSFilter *encoder = ms_factory_create_encoder(_factory, "PCMU");
+  if (encoder == NULL) {
+    fprintf(stderr, "[ERROR] not able to get an encoder\n");
+    return -1;
+  }
+
   MSFilter *rtpsend = ms_filter_new(MS_RTP_RECV_ID);
+  if (rtpsend == NULL) {
+    fprintf(stderr, "[ERROR] not able to get a rtpsend\n");
+    return -1;
+  }
 
   /*create RPT session with oRTP */
   RtpSession *rtp_session = rtp_session_new(RTP_SESSION_SENDONLY);
+  if (rtp_session == NULL) {
+    fprintf(stderr, "[ERROR] not able to get a rtp session\n");
+    return -1;
+  }
+  printf("0\n");
 
   ms_filter_call_method(rtpsend, MS_RTP_SEND_SET_SESSION, rtp_session);
 
