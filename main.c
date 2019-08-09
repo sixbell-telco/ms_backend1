@@ -1,4 +1,5 @@
 #include <mediastreamer2/mscommon.h>
+#include <mediastreamer2/msfileplayer.h>
 #include <mediastreamer2/msrtp.h>
 #include <mediastreamer2/mssndcard.h>
 #include <mediastreamer2/msticker.h>
@@ -6,30 +7,34 @@
 #include <ortp/rtpsession.h>
 
 static MSFactory *_factory = NULL;
+static RtpProfile rtp_profile;
 
 int main() {
   int i;
-  ms_base_init();
 
-  rtp_profile_set_payload(&av_profile, 0, &payload_type_pcmu8000);
+  ortp_init();
+
+  int payload = 18;
+  // rtp_profile_set_payload(&rtp_profile, 0, &payload_type_pcmu8000);
+  rtp_profile_set_payload(&rtp_profile, 18, &payload_type_g729);
+  PayloadType *pt = rtp_profile_get_payload(&rtp_profile, payload);
+  if (pt == NULL) {
+    fprintf(stderr, "[ERROR] undefined payload type\n");
+    return -1;
+  }
+
+  printf("payload: %s\n", pt->mime_type);
+  printf("clock rate: %d\n", pt->clock_rate);
 
   _factory = ms_factory_new_with_voip();
 
-  MSSndCard *sndcard = ms_snd_card_manager_get_default_playback_card(
-      ms_factory_get_snd_card_manager(_factory));
-  if (sndcard == NULL) {
-    fprintf(stderr, "[ERROR] not able to get a soundcard\n");
+  MSFilter *fplayer = ms_factory_create_filter(_factory, MS_FILE_PLAYER_ID);
+  if (fplayer == NULL) {
+    fprintf(stderr, "[ERROR] not able to get a file player\n");
     return -1;
   }
 
-  /*audio capture filter */
-  MSFilter *soundread = ms_snd_card_create_reader(sndcard);
-  if (soundread == NULL) {
-    fprintf(stderr, "[ERROR] not able to get a sound reader\n");
-    return -1;
-  }
-
-  MSFilter *encoder = ms_factory_create_encoder(_factory, "PCMU");
+  MSFilter *encoder = ms_factory_create_encoder(_factory, pt->mime_type);
   if (encoder == NULL) {
     fprintf(stderr, "[ERROR] not able to get an encoder\n");
     return -1;
@@ -49,20 +54,30 @@ int main() {
   }
 
   rtp_session_set_remote_addr(rtp_session, "0.0.0.0", 6002);
+  rtp_session_set_payload_type(rtp_session, payload);
 
   ms_filter_call_method(rtpsend, MS_RTP_SEND_SET_SESSION, rtp_session);
 
   int sr = 8000;
   int chan = 1;
 
-  ms_filter_call_method(soundread, MS_FILTER_SET_SAMPLE_RATE, &sr);
+  char *wavfile = "bienvenidoTmp.wav";
+  ms_filter_call_method(fplayer, MS_FILE_PLAYER_OPEN, (void *)wavfile);
   ms_filter_call_method(encoder, MS_FILTER_SET_SAMPLE_RATE, &sr);
 
-  ms_filter_link(soundread, 0, encoder, 0);
+  ms_filter_call_method_noarg(fplayer, MS_FILE_PLAYER_START);
+
+  ms_filter_link(fplayer, 0, encoder, 0);
   ms_filter_link(encoder, 0, rtpsend, 0);
 
+  int val = 0;
+  ms_filter_call_method(fplayer, MS_FILTER_GET_SAMPLE_RATE, &val);
+  printf("sample rate: %d\n", val);
+
   MSTicker *ticker = ms_ticker_new();
-  ms_ticker_attach(ticker, soundread);
+  ms_ticker_attach(ticker, fplayer);
+
+  sleep(10);
 
   return 0;
 }
