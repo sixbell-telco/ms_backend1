@@ -7,13 +7,12 @@
 #include <ortp/rtpsession.h>
 
 int main() {
-  int i;
+  const int payload = 18;
 
   RtpProfile rtp_profile;
   MSFactory *_factory = NULL;
   ortp_init();
 
-  int payload = 18;
   // rtp_profile_set_payload(&rtp_profile, 0, &payload_type_pcmu8000);
   rtp_profile_set_payload(&rtp_profile, 18, &payload_type_g729);
   PayloadType *pt = rtp_profile_get_payload(&rtp_profile, payload);
@@ -63,6 +62,8 @@ int main() {
   char *wavfile = "bienvenidoTmp.wav";
   ms_filter_call_method(fplayer, MS_FILE_PLAYER_OPEN, (void *)wavfile);
   ms_filter_call_method(encoder, MS_FILTER_SET_SAMPLE_RATE, &sr);
+
+  ms_media_player_set_eof_callback();
 
   ms_filter_call_method_noarg(fplayer, MS_FILE_PLAYER_START);
 
