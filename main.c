@@ -6,12 +6,11 @@
 
 #include <ortp/rtpsession.h>
 
-static MSFactory *_factory = NULL;
-static RtpProfile rtp_profile;
-
 int main() {
   int i;
 
+  RtpProfile rtp_profile;
+  MSFactory *_factory = NULL;
   ortp_init();
 
   int payload = 18;
@@ -78,6 +77,17 @@ int main() {
   ms_ticker_attach(ticker, fplayer);
 
   sleep(10);
+
+  /*destroying everything*/
+  ms_filter_unlink(fplayer, 0, encoder, 0);
+  ms_filter_unlink(encoder, 0, rtpsend, 0);
+
+  ms_filter_destroy(fplayer);
+  ms_filter_destroy(encoder);
+  ms_filter_destroy(rtpsend);
+
+  ms_ticker_destroy(ticker);
+  ms_factory_destroy(_factory);
 
   return 0;
 }
