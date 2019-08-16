@@ -6,18 +6,17 @@
 
 #include <ortp/rtpsession.h>
 
-int main() {
-  const int payload = 18;
-  const int number_of_repetitions = 20;
+const int NUMBER_OF_REPETITIONS = 20;
+const int PAYLOAD_TYPE = 18;
 
-  for (int i = 0; i < number_of_repetitions; ++i) {
+int main() {
+  for (int i = 0; i < NUMBER_OF_REPETITIONS; ++i) {
     RtpProfile rtp_profile;
     MSFactory *_factory = NULL;
     ortp_init();
 
-    // rtp_profile_set_payload(&rtp_profile, 0, &payload_type_pcmu8000);
     rtp_profile_set_payload(&rtp_profile, 18, &payload_type_g729);
-    PayloadType *pt = rtp_profile_get_payload(&rtp_profile, payload);
+    PayloadType *pt = rtp_profile_get_payload(&rtp_profile, PAYLOAD_TYPE);
     if (pt == NULL) {
       fprintf(stderr, "[ERROR] undefined payload type\n");
       return -1;
@@ -54,7 +53,7 @@ int main() {
     }
 
     rtp_session_set_remote_addr(rtp_session, "0.0.0.0", 6002);
-    rtp_session_set_payload_type(rtp_session, payload);
+    rtp_session_set_payload_type(rtp_session, PAYLOAD_TYPE);
 
     ms_filter_call_method(rtpsend, MS_RTP_SEND_SET_SESSION, rtp_session);
 
