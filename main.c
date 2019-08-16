@@ -89,12 +89,13 @@ int play() {
   ms_filter_unlink(fplayer, 0, encoder, 0);
   ms_filter_unlink(encoder, 0, rtpsend, 0);
 
-  ms_filter_destroy(fplayer);
-  ms_filter_destroy(encoder);
-  ms_filter_destroy(rtpsend);
+  if (rtp_session != NULL) rtp_session_destroy(rtp_session);
+  if (fplayer != NULL) ms_filter_destroy(fplayer);
+  if (encoder != NULL) ms_filter_destroy(encoder);
+  if (rtpsend != NULL) ms_filter_destroy(rtpsend);
 
-  ms_ticker_destroy(ticker);
-  ms_factory_destroy(_factory);
+  if (ticker != NULL) ms_ticker_destroy(ticker);
+  if (_factory != NULL) ms_factory_destroy(_factory);
 
   return SUCCESS;
 }
