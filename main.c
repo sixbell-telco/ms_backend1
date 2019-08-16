@@ -76,10 +76,16 @@ int play() {
   printf("sample rate: %d\n", val);
 
   MSTicker *ticker = ms_ticker_new();
+  if (ticker == NULL) {
+    printf("[ERROR] not able to create a ticker\n");
+    return FAIL;
+  }
   ms_ticker_attach(ticker, fplayer);
 
   sleep(7);
 
+  printf("destroying ... \n");
+  ms_ticker_detach(ticker, fplayer);
   /*destroying everything*/
   ms_filter_unlink(fplayer, 0, encoder, 0);
   ms_filter_unlink(encoder, 0, rtpsend, 0);
@@ -88,13 +94,18 @@ int play() {
   ms_filter_destroy(encoder);
   ms_filter_destroy(rtpsend);
 
+  printf("destroying ticker ... \n");
   ms_ticker_destroy(ticker);
+  printf("destroying factory ... \n");
   ms_factory_destroy(_factory);
+  printf("destroying done! \n");
+
+  return SUCCESS;
 }
 
 int main() {
   for (int i = 0; i < NUMBER_OF_REPETITIONS; ++i) {
-    printf("playing number [%d]\n", i);
+    printf("\nplaying number [%d]\n", i);
 
     int ret = play();
     if (ret != SUCCESS) {
