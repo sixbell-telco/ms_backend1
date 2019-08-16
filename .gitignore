@@ -1,2 +1,7 @@
 testPlay
 .vscode
+CMakeCache.txt
+CMakeFiles/
+Makefile
+ms_play
+cmake_install.cmake

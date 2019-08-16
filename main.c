@@ -17,7 +17,7 @@ int play() {
   MSFactory *_factory = NULL;
   ortp_init();
 
-  rtp_profile_set_payload(&rtp_profile, 18, &payload_type_g729);
+  rtp_profile_set_payload(&rtp_profile, PAYLOAD_TYPE, &payload_type_g729);
   PayloadType *pt = rtp_profile_get_payload(&rtp_profile, PAYLOAD_TYPE);
   if (pt == NULL) {
     fprintf(stderr, "[ERROR] undefined payload type\n");
