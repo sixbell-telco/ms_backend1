@@ -84,7 +84,6 @@ int play() {
 
   sleep(7);
 
-  printf("destroying ... \n");
   ms_ticker_detach(ticker, fplayer);
   /*destroying everything*/
   ms_filter_unlink(fplayer, 0, encoder, 0);
@@ -94,11 +93,8 @@ int play() {
   ms_filter_destroy(encoder);
   ms_filter_destroy(rtpsend);
 
-  printf("destroying ticker ... \n");
   ms_ticker_destroy(ticker);
-  printf("destroying factory ... \n");
   ms_factory_destroy(_factory);
-  printf("destroying done! \n");
 
   return SUCCESS;
 }
