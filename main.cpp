@@ -162,6 +162,7 @@ int main(int argc, char *argv[]) {
   po::notify(vm);
 
   if (vm.count("help") != 0) {
+    std::cout << desc << '\n';
     return -1;
   }
 
