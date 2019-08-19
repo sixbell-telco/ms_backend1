@@ -12,6 +12,8 @@ const int PAYLOAD_TYPE = 18;
 const int FAIL = -1;
 const int SUCCESS = 0;
 
+void callback();
+
 int play() {
   RtpProfile rtp_profile;
   MSFactory *_factory = NULL;
@@ -82,7 +84,9 @@ int play() {
   }
   ms_ticker_attach(ticker, fplayer);
 
-  sleep(7);
+  ms_filter_add_notify_callback(fplayer, (MSFilterNotifyFunc)callback, NULL,
+                                TRUE);
+  // sleep(7);
 
   ms_ticker_detach(ticker, fplayer);
   /*destroying everything*/
@@ -98,6 +102,20 @@ int play() {
   if (_factory != NULL) ms_factory_destroy(_factory);
 
   return SUCCESS;
+}
+
+void callback(void *user_data, MSFilter *f, unsigned int event,
+              void *eventdata) {
+  printf("callback\n");
+
+  switch (event) {
+    case MS_FILE_PLAYER_EOF: {
+      printf("MS_FILE_PLAYER_EOF\n");
+      ms_message("EndOfFile received");
+      break;
+    } break;
+    default: { printf("Event not recognized[%d]\n", event); }
+  }
 }
 
 int main() {
