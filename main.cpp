@@ -6,13 +6,16 @@
 
 #include <ortp/rtpsession.h>
 
+#include <iostream>
+
 const int NUMBER_OF_REPETITIONS = 20;
 const int PAYLOAD_TYPE = 18;
 
 const int FAIL = -1;
 const int SUCCESS = 0;
 
-void callback();
+void callback(void *user_data, MSFilter *f, unsigned int event,
+              void *eventdata);
 
 int play() {
   RtpProfile rtp_profile;
@@ -22,37 +25,37 @@ int play() {
   rtp_profile_set_payload(&rtp_profile, PAYLOAD_TYPE, &payload_type_g729);
   PayloadType *pt = rtp_profile_get_payload(&rtp_profile, PAYLOAD_TYPE);
   if (pt == NULL) {
-    fprintf(stderr, "[ERROR] undefined payload type\n");
+    std::cerr << "[ERROR] undefined payload type\n";
     return FAIL;
   }
 
-  printf("payload: %s\n", pt->mime_type);
-  printf("clock rate: %d\n", pt->clock_rate);
+  std::cout << "payload[" << pt->mime_type << "]\n";
+  std::cout << "clock rate[" << pt->clock_rate << "]\n";
 
   _factory = ms_factory_new_with_voip();
 
   MSFilter *fplayer = ms_factory_create_filter(_factory, MS_FILE_PLAYER_ID);
   if (fplayer == NULL) {
-    fprintf(stderr, "[ERROR] not able to get a file player\n");
+    std::cerr << "[ERROR] not able to get a file player\n";
     return FAIL;
   }
 
   MSFilter *encoder = ms_factory_create_encoder(_factory, pt->mime_type);
   if (encoder == NULL) {
-    fprintf(stderr, "[ERROR] not able to get an encoder\n");
+    std::cerr << "[ERROR] not able to get an encoder\n";
     return FAIL;
   }
 
   MSFilter *rtpsend = ms_factory_create_filter(_factory, MS_RTP_SEND_ID);
   if (rtpsend == NULL) {
-    fprintf(stderr, "[ERROR] not able to get a rtpsend\n");
+    std::cerr << "[ERROR] not able to get a rtpsend\n";
     return FAIL;
   }
 
   /*create RPT session with oRTP */
   RtpSession *rtp_session = rtp_session_new(RTP_SESSION_SENDONLY);
   if (rtp_session == NULL) {
-    fprintf(stderr, "[ERROR] not able to get a rtp session\n");
+    std::cerr << "[ERROR] not able to get a rtp session\n";
     return FAIL;
   }
 
@@ -64,8 +67,8 @@ int play() {
   int sr = 8000;
   int chan = 1;
 
-  char *wavfile = "bienvenidoTmp.wav";
-  ms_filter_call_method(fplayer, MS_FILE_PLAYER_OPEN, (void *)wavfile);
+  std::string wavfile = "bienvenidoTmp.wav";
+  ms_filter_call_method(fplayer, MS_FILE_PLAYER_OPEN, (void *)wavfile.c_str());
   ms_filter_call_method(encoder, MS_FILTER_SET_SAMPLE_RATE, &sr);
 
   ms_filter_call_method_noarg(fplayer, MS_FILE_PLAYER_START);
@@ -75,7 +78,7 @@ int play() {
 
   int val = 0;
   ms_filter_call_method(fplayer, MS_FILTER_GET_SAMPLE_RATE, &val);
-  printf("sample rate: %d\n", val);
+  std::cout << "sample rate[" << val << "]\n";
 
   MSTicker *ticker = ms_ticker_new();
   if (ticker == NULL) {
@@ -86,7 +89,7 @@ int play() {
 
   ms_filter_add_notify_callback(fplayer, (MSFilterNotifyFunc)callback, NULL,
                                 TRUE);
-  // sleep(7);
+  sleep(7);
 
   ms_ticker_detach(ticker, fplayer);
   /*destroying everything*/
@@ -106,25 +109,27 @@ int play() {
 
 void callback(void *user_data, MSFilter *f, unsigned int event,
               void *eventdata) {
-  printf("callback\n");
+  std::cout << "[callback]\n";
 
   switch (event) {
     case MS_FILE_PLAYER_EOF: {
-      printf("MS_FILE_PLAYER_EOF\n");
+      std::cout << "MS_FILE_PLAYER_EOF\n";
+
       ms_message("EndOfFile received");
+
       break;
     } break;
-    default: { printf("Event not recognized[%d]\n", event); }
+    default: { std::cout << "Event not recognized [" << event << "]\n"; }
   }
 }
 
 int main() {
   for (int i = 0; i < NUMBER_OF_REPETITIONS; ++i) {
-    printf("\nplaying number [%d]\n", i);
+    std::cout << "\nplaying number[" << i << "]\n";
 
     int ret = play();
     if (ret != SUCCESS) {
-      fprintf(stderr, "[ERROR] not able to play file, exiting!!!!!\n");
+      std::cerr << "[ERROR] not able to play file, exiting!!!!!\n";
       return FAIL;
     }
   }
