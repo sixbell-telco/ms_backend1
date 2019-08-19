@@ -103,9 +103,10 @@ int play() {
   UserData ud;
   ms_filter_add_notify_callback(fplayer, (MSFilterNotifyFunc)callback, &ud,
                                 TRUE);
-  // sleep(7);
-  std::unique_lock<std::mutex> lk(ud.mx);
-  ud.cv.wait(lk, [&ud] { return ud.ready; });
+  {
+    std::unique_lock<std::mutex> lk(ud.mx);
+    ud.cv.wait(lk, [&ud] { return ud.ready; });
+  }
 
   ms_ticker_detach(ticker, fplayer);
   /*destroying everything*/
@@ -130,8 +131,11 @@ void callback(void *ud, MSFilter *f, unsigned int event, void *eventdata) {
     case MS_FILE_PLAYER_EOF: {
       std::cout << "MS_FILE_PLAYER_EOF\n";
 
-      userData->ready = true;
-      userData->cv.notify_one();
+      {
+        std::unique_lock<std::mutex> lk(userData->mx);
+        userData->ready = true;
+        userData->cv.notify_one();
+      }
 
       ms_message("EndOfFile received");
 
