@@ -6,6 +6,7 @@
 
 #include <ortp/rtpsession.h>
 
+#include <condition_variable>
 #include <iostream>
 
 const int NUMBER_OF_REPETITIONS = 20;
@@ -16,6 +17,18 @@ const int SUCCESS = 0;
 
 void callback(void *user_data, MSFilter *f, unsigned int event,
               void *eventdata);
+
+struct UserData {
+  UserData();
+  ~UserData();
+
+  std::condition_variable cv;
+  std::mutex mx;
+  bool ready;
+};
+
+UserData::UserData() { ready = false; }
+UserData::~UserData() { ready = false; }
 
 int play() {
   RtpProfile rtp_profile;
@@ -87,9 +100,12 @@ int play() {
   }
   ms_ticker_attach(ticker, fplayer);
 
-  ms_filter_add_notify_callback(fplayer, (MSFilterNotifyFunc)callback, NULL,
+  UserData ud;
+  ms_filter_add_notify_callback(fplayer, (MSFilterNotifyFunc)callback, &ud,
                                 TRUE);
-  sleep(7);
+  // sleep(7);
+  std::unique_lock<std::mutex> lk(ud.mx);
+  ud.cv.wait(lk, [&ud] { return ud.ready; });
 
   ms_ticker_detach(ticker, fplayer);
   /*destroying everything*/
@@ -107,13 +123,15 @@ int play() {
   return SUCCESS;
 }
 
-void callback(void *user_data, MSFilter *f, unsigned int event,
-              void *eventdata) {
-  std::cout << "[callback]\n";
+void callback(void *ud, MSFilter *f, unsigned int event, void *eventdata) {
+  UserData *userData = static_cast<UserData *>(ud);
 
   switch (event) {
     case MS_FILE_PLAYER_EOF: {
       std::cout << "MS_FILE_PLAYER_EOF\n";
+
+      userData->ready = true;
+      userData->cv.notify_one();
 
       ms_message("EndOfFile received");
 
