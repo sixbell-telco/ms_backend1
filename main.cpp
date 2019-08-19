@@ -34,7 +34,7 @@ struct UserData {
 UserData::UserData() { ready = false; }
 UserData::~UserData() { ready = false; }
 
-int play() {
+int play(std::string ip, int port) {
   RtpProfile rtp_profile;
   MSFactory *_factory = NULL;
   ortp_init();
@@ -76,7 +76,7 @@ int play() {
     return FAIL;
   }
 
-  rtp_session_set_remote_addr(rtp_session, "0.0.0.0", 6002);
+  rtp_session_set_remote_addr(rtp_session, ip.c_str(), port);
   rtp_session_set_payload_type(rtp_session, PAYLOAD_TYPE);
 
   ms_filter_call_method(rtpsend, MS_RTP_SEND_SET_SESSION, rtp_session);
@@ -195,7 +195,7 @@ int main(int argc, char *argv[]) {
   for (int i = 0; i < NUMBER_OF_REPETITIONS; ++i) {
     std::cout << "\nplaying number[" << i << "]\n";
 
-    int ret = play();
+    int ret = play(ip, port);
     if (ret != SUCCESS) {
       std::cerr << "[ERROR] not able to play file, exiting!!!!!\n";
       return FAIL;
