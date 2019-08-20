@@ -56,4 +56,8 @@ gst-launch-1.0 -v udpsrc port=6002 caps="application/x-rtp" ! rtpg729depay ! avd
 
 # Profilings
 
-check #7
+ * check #7
+ 
+For a good summary of the results
+ * #8
+ 
