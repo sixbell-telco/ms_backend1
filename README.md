@@ -57,3 +57,12 @@ gst-launch-1.0 -v udpsrc port=6002 caps="application/x-rtp" ! rtpg729depay ! avd
 # Installation
 
 For a detail of ```mediastreamer2``` installation please refer to #10
+
+# Profilings
+
+ * check #7
+ 
+For a good summary of the results
+ * #8
+ 
+>>>>>>> 6fa1d1e0d7b44b32cd3ccccff6ae380389f829ae
