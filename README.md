@@ -53,3 +53,7 @@ git clone git://git.linphone.org/linphone-desktop --recursive
 ```
 gst-launch-1.0 -v udpsrc port=6002 caps="application/x-rtp" ! rtpg729depay ! avdec_g729 ! autoaudiosink
 ```
+
+# Installation
+
+For a detail of ```mediastreamer2``` installation please refer to #10
