@@ -107,7 +107,6 @@ void MediaProxy::prepare_response(
                   << req->ip_remote() << "] port[" << portRemote
                   << "] from file[" << req->play().file() << "]";
 
-        // sync_play(req);
         net_sync_play(req, socket_);
 
       } else {

@@ -74,7 +74,8 @@ int sync_play(const std::shared_ptr<hmp_backend::Request> &req) {
 
   int sr = 8000;
 
-  std::string wavfile = "bienvenidoTmp.wav";
+  // std::string wavfile = "bienvenidoTmp.wav";
+  std::string wavfile = req->play().file();
   ms_filter_call_method(fplayer, MS_FILE_PLAYER_OPEN, (void *)wavfile.c_str());
   ms_filter_call_method(encoder, MS_FILTER_SET_SAMPLE_RATE, &sr);
 

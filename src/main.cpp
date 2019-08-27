@@ -17,9 +17,9 @@ int main(int argc, char *argv[]) {
   po::options_description desc("Allowed options");
   desc.add_options()("help", "produce help message")(
       "port", po::value<int>(),
-      "port where audio will be send, default - 6002")(
+      "port where the server will be listening, default - 4448")(
       "ip", po::value<std::string>(),
-      "ip where audio will be send, default - 127.0.0.1");
+      "ip where the server will be listening, default - 127.0.0.1");
 
   po::variables_map vm;
   po::store(po::parse_command_line(argc, argv, desc), vm);
@@ -37,7 +37,7 @@ int main(int argc, char *argv[]) {
     std::cout << "[" << static_cast<const char *>(__FUNCTION__) << "]"
               << "port was set to[" << port << "]\n";
   } else {
-    port = 6002;
+    port = 4448;
 
     std::cout << "[" << static_cast<const char *>(__FUNCTION__) << "]"
               << "port was not specified, default[" << port << "]\n";
@@ -57,9 +57,9 @@ int main(int argc, char *argv[]) {
   }
 
   try {
-    AsioGenericServer<MediaProxy> server(2);
+    AsioGenericServer<MediaProxy> server(1);
 
-    server.start("127.0.0.1", 4446);
+    server.start(ip, port);
 
   } catch (std::exception &e) {
     std::cerr << e.what() << std::endl;
