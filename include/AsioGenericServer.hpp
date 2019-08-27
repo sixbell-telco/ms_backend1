@@ -21,10 +21,12 @@ class AsioGenericServer {
       : thread_count_(thread_count), acceptor_(io_service_) {}
 
   void start(const std::string ip, const int port) {
-    std::cout << "[" << __FUNCTION__ << "]"
-              << "ip[" << ip << "] port[" << port << "]";
+    std::cout << "1.1 ip[" << ip << "] port[" << port << "]";
+    std::cout << "ip[" << ip << "] port[" << port << "]";
 
+    std::cout << "1.2\n";
     auto handler = std::make_shared<ConnectionHandler>(io_service_);
+    std::cout << "1.3\n";
 
     // set up the acceptor to listen on the tcp port
     boost::asio::ip::tcp::endpoint endpoint(boost::asio::ip::tcp::v4(), port);
@@ -35,9 +37,12 @@ class AsioGenericServer {
     acceptor_.open(endpoint.protocol());
     acceptor_.set_option(boost::asio::ip::tcp::acceptor::reuse_address(true));
     acceptor_.bind(endpoint);
+    std::cout << "1.4\n";
     acceptor_.listen();
+    std::cout << "1.5\n";
 
     acceptor_.async_accept(handler->socket(), [this, &handler](auto ec) {
+      std::cout << "1.17\n";
       handle_new_connection(handler, ec);
     });
 
@@ -56,17 +61,18 @@ class AsioGenericServer {
  private:
   void handle_new_connection(shared_handler_t handler,
                              const boost::system::error_code &error) {
-    std::cout << "[" << __FUNCTION__ << "]";
+    std::cout << "[handle_new_connection]\n";
     if (error) {
-      std::cerr << "[" << __FUNCTION__ << "]"
-                << "handling new connection";
+      std::cerr << "handling new connection\n";
       return;
     }
 
-    // handler->start(sessions_);
+    handler->start();
 
     auto new_handler = std::make_shared<ConnectionHandler>(io_service_);
+    std::cout << "[handle_new_connection] accepting\n";
     acceptor_.async_accept(new_handler->socket(), [=](auto ec) {
+      std::cout << "[handle_new_connection] new connection new handler\n";
       handle_new_connection(new_handler, ec);
     });
   }

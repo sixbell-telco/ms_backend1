@@ -57,9 +57,11 @@ int main(int argc, char *argv[]) {
   }
 
   try {
-    AsioGenericServer<MediaProxy> server(1);
+    AsioGenericServer<MediaProxy> server(2);
 
-    server.start(ip, port);
+    std::cout << "1\n";
+    server.start("127.0.0.1", 4446);
+    std::cout << "2\n";
 
   } catch (std::exception &e) {
     std::cerr << e.what() << std::endl;

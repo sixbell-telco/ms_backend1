@@ -12,9 +12,14 @@ MediaProxy::MediaProxy(boost::asio::io_service &service)
 
 boost::asio::ip::tcp::socket &MediaProxy::socket() { return socket_; }
 
-void MediaProxy::start() { start_read_header(); }
+void MediaProxy::start() {
+  std::cout << "1.5.1\n";
+  start_read_header();
+}
 
 void MediaProxy::start_read_header() {
+  std::cout << "1.6\n";
+
   readbuf_.resize(HEADER_SIZE);
 
   boost::asio::async_read(
