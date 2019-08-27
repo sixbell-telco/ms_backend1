@@ -107,7 +107,7 @@ void MediaProxy::prepare_response(
                   << req->ip_remote() << "] port[" << portRemote
                   << "] from file[" << req->play().file() << "]";
 
-        net_sync_play(req, socket_);
+        net_async_play(req, socket_);
 
       } else {
         std::cout << "[" << static_cast<const char *>(__FUNCTION__) << "]"

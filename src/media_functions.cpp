@@ -7,8 +7,16 @@ const int PAYLOAD_TYPE = 18;
 const int FAIL = -1;
 const int SUCCESS = 0;
 
+extern MSFactory *_factory;
+
 UserData::UserData() { ready = false; }
 UserData::~UserData() { ready = false; }
+
+void net_async_play(const std::shared_ptr<hmp_backend::Request> &req,
+                    boost::asio::ip::tcp::socket &socket) {
+  std::thread th([req, &socket]() { net_sync_play(req, socket); });
+  th.detach();
+}
 
 void net_sync_play(const std::shared_ptr<hmp_backend::Request> &req,
                    boost::asio::ip::tcp::socket &socket) {
@@ -26,8 +34,6 @@ void net_sync_play(const std::shared_ptr<hmp_backend::Request> &req,
 
 int sync_play(const std::shared_ptr<hmp_backend::Request> &req) {
   RtpProfile rtp_profile;
-  MSFactory *_factory = NULL;
-  ortp_init();
 
   rtp_profile_set_payload(&rtp_profile, PAYLOAD_TYPE, &payload_type_g729);
   PayloadType *pt = rtp_profile_get_payload(&rtp_profile, PAYLOAD_TYPE);
@@ -39,7 +45,7 @@ int sync_play(const std::shared_ptr<hmp_backend::Request> &req) {
   std::cout << "payload[" << pt->mime_type << "]\n";
   std::cout << "clock rate[" << pt->clock_rate << "]\n";
 
-  _factory = ms_factory_new_with_voip();
+  std::cout << "1\n";
 
   MSFilter *fplayer = ms_factory_create_filter(_factory, MS_FILE_PLAYER_ID);
   if (fplayer == NULL) {
