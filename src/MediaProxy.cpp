@@ -103,15 +103,11 @@ void MediaProxy::prepare_response(
       if (ifile && (fileSize(req->play().file()) > 0)) {
         int32_t portRemote = req->port_remote();
 
-        std::cout << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-                  << "[" << req->session_id() << "]start Playing to ip["
+        std::cout << "[" << req->session_id() << "]start Playing to ip["
                   << req->ip_remote() << "] port[" << portRemote
                   << "] from file[" << req->play().file() << "]";
 
-        // const int payloadType = req->payload_type();
-
-        // net_async_play(req, socket_);
-        play("127.0.0.1", 6002);
+        sync_play(req);
 
       } else {
         std::cout << "[" << static_cast<const char *>(__FUNCTION__) << "]"

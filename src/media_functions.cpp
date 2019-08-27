@@ -1,5 +1,6 @@
 
 #include "media_functions.hpp"
+#include "packedmessage.h"
 
 const int PAYLOAD_TYPE = 18;
 
@@ -9,7 +10,21 @@ const int SUCCESS = 0;
 UserData::UserData() { ready = false; }
 UserData::~UserData() { ready = false; }
 
-int play(std::string ip, int port) {
+void net_sync_play(const std::shared_ptr<hmp_backend::Request> &req,
+                   boost::asio::ip::tcp::socket &socket) {
+  sync_play(req);
+
+  std::shared_ptr<hmp_backend::Response> resp(new hmp_backend::Response);
+  resp->set_type(
+      hmp_backend::Response_ResponseType::Response_ResponseType_PLAY_DONE);
+  resp->set_session_id(req->session_id());
+  std::vector<uint8_t> writebuf;
+  PackedMessage<hmp_backend::Response> resp_msg(resp);
+  resp_msg.pack(writebuf);
+  boost::asio::write(socket, boost::asio::buffer(writebuf));
+}
+
+int sync_play(const std::shared_ptr<hmp_backend::Request> &req) {
   RtpProfile rtp_profile;
   MSFactory *_factory = NULL;
   ortp_init();
@@ -51,7 +66,8 @@ int play(std::string ip, int port) {
     return FAIL;
   }
 
-  rtp_session_set_remote_addr(rtp_session, ip.c_str(), port);
+  rtp_session_set_remote_addr(rtp_session, req->ip_remote().c_str(),
+                              req->port_remote());
   rtp_session_set_payload_type(rtp_session, PAYLOAD_TYPE);
 
   ms_filter_call_method(rtpsend, MS_RTP_SEND_SET_SESSION, rtp_session);
