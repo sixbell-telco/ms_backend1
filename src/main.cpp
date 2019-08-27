@@ -59,23 +59,11 @@ int main(int argc, char *argv[]) {
   try {
     AsioGenericServer<MediaProxy> server(2);
 
-    std::cout << "1\n";
     server.start("127.0.0.1", 4446);
-    std::cout << "2\n";
 
   } catch (std::exception &e) {
     std::cerr << e.what() << std::endl;
   }
-
-  /*for (int i = 0; i < NUMBER_OF_REPETITIONS; ++i) {
-    std::cout << "\nplaying number[" << i << "]\n";
-
-    int ret = play(ip, port);
-    if (ret != SUCCESS) {
-      std::cerr << "[ERROR] not able to play file, exiting!!!!!\n";
-      return FAIL;
-    }
-  }*/
 
   return SUCCESS;
 }
