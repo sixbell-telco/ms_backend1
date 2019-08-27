@@ -19,14 +19,16 @@ add_custom_command(
 
 include_directories ("/home/christian/Sixbell/linphone/linphone-desktop/OUTPUT/desktop/include")
 include_directories ("/usr/include/boost")
+include_directories ("include")
+include_directories (".")
 
 link_directories("/usr/lib64/boost")
 link_directories("/home/christian/Sixbell/linphone/linphone-desktop/OUTPUT/desktop/lib")
 
 add_executable(ms_play 
-  main.cpp
-  media_functions.cpp
-  MediaProxy.cpp
+  src/main.cpp
+  src/media_functions.cpp
+  src/MediaProxy.cpp
   hmp_backend.pb.cc
   )
 
