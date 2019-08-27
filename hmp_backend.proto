@@ -1,0 +1,77 @@
+
+syntax = "proto3";
+
+package hmp_backend;
+
+message Request {
+  enum RequestType {
+    NO_OP = 0;
+    PLAY = 1;
+    START_RECORD = 2;
+    STOP_RECORD = 3;
+    START_DTMF = 4;
+    STOP_DTMF = 5;
+    START_BRIDGE = 6;
+    STOP_BRIDGE = 7;
+    START_BRIDGE_RTP_RAW = 8;
+    STOP_BRIDGE_RTP_RAW = 9;
+  }
+
+  enum DTMFType {
+    NO_BARGEIN = 0;
+    INBAND = 1;
+    RFC2833 = 2;
+  }
+
+  message Play {
+    string file = 1;
+    bool bargein = 2;
+    DTMFType dtmf_type = 3;
+    int32 bargein_mask = 4;
+  }
+
+  message StartRecord { string file = 1; }
+
+  message StartDTMF { DTMFType type = 1; }
+
+  RequestType type = 1;
+  string session_id = 2;
+  string ip_local = 3;
+  int32 port_local = 4;
+  string ip_remote = 5;
+  int32 port_remote = 6;
+  int32 payload_type = 7;
+
+  oneof operation {
+    Play play = 8;
+    StartRecord start_record = 9;
+    StartDTMF start_dtmf = 10;
+  }
+}
+
+message Response {
+  enum ResponseType {
+    NO_OP = 0;
+    PLAY_DONE = 1;
+    PLAY_ERROR = 2;
+    START_RECORD_DONE = 4;
+    STOP_RECORD_DONE = 5;
+    START_DTMF_DONE = 6;
+    STOP_DTMF_DONE = 7;
+    NOTIFY_DTMF = 8;
+    START_BRIDGE_DONE = 9;
+    STOP_BRIDGE_DONE = 10;
+  }
+
+  message NotifyDtmf { int32 digit = 1; }
+
+  message PlayDone { int32 bargein_digit = 1; }
+
+  ResponseType type = 1;
+  string session_id = 2;
+
+  oneof operation {
+    NotifyDtmf notify_dtmf = 3;
+    PlayDone play_done = 4;
+  }
+}
