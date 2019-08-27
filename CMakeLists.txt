@@ -30,7 +30,7 @@ add_executable(ms_play
   hmp_backend.pb.cc
   )
 
-target_link_libraries (ms_play -lmediastreamer -lortp -lbctoolbox)
+target_link_libraries (ms_play mediastreamer ortp bctoolbox)
 target_link_libraries (ms_play boost_program_options boost_system boost_thread)
 target_link_libraries (ms_play protobuf)
-target_link_libraries (ms_play -ldl -lpthread -lm)
+target_link_libraries (ms_play dl pthread m)
