@@ -1,17 +1,38 @@
 cmake_minimum_required (VERSION 2.8.12)
-
 project (ms_play)
 
+set( CMAKE_CXX_STANDARD "14" )
+set(CMAKE_CXX_FLAGS "-Wall -g -ggdb")
+
+find_program( PROTOC protoc )
+if( "${PROTOC}" STREQUAL "PROTOC-NOTFOUND" )
+  message( FATAL_ERROR "Google Proto buffer compiler not found!!!!" )
+endif()
+
+add_custom_command(
+  OUTPUT
+    hmp_backend.pb.cc
+    hmp_backend.pb.h
+  COMMAND protoc -I. --cpp_out=. hmp_backend.proto
+  DEPENDS hmp_backend.proto
+)
 
 include_directories ("/home/christian/Sixbell/linphone/linphone-desktop/OUTPUT/desktop/include")
 include_directories ("/usr/include/boost")
+include_directories ("include")
+include_directories (".")
 
 link_directories("/usr/lib64/boost")
 link_directories("/home/christian/Sixbell/linphone/linphone-desktop/OUTPUT/desktop/lib")
 
 add_executable(ms_play 
-  main.cpp)
+  src/main.cpp
+  src/media_functions.cpp
+  src/MediaProxy.cpp
+  hmp_backend.pb.cc
+  )
 
-target_link_libraries (ms_play -lmediastreamer -lortp -lbctoolbox)
-target_link_libraries (ms_play boost_program_options)
-target_link_libraries (ms_play -ldl -lpthread -lm)
+target_link_libraries (ms_play mediastreamer ortp bctoolbox)
+target_link_libraries (ms_play boost_program_options boost_system boost_thread)
+target_link_libraries (ms_play protobuf)
+target_link_libraries (ms_play dl pthread m)
