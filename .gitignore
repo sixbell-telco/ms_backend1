@@ -6,3 +6,6 @@ Makefile
 ms_play
 cmake_install.cmake
 core
+*.pb.cc
+*.pb.h
+
