@@ -8,7 +8,10 @@
 #include <fstream>
 
 MediaProxy::MediaProxy(boost::asio::io_service &service)
-    : socket_(service), write_strand_(service) {}
+    : socket_(service), write_strand_(service) {
+  ortp_init();
+  _factory = ms_factory_new_with_voip();
+}
 
 boost::asio::ip::tcp::socket &MediaProxy::socket() { return socket_; }
 
@@ -107,7 +110,7 @@ void MediaProxy::prepare_response(
                   << req->ip_remote() << "] port[" << portRemote
                   << "] from file[" << req->play().file() << "]";
 
-        net_async_play(req, socket_);
+        net_async_play(req, _factory, socket_);
 
       } else {
         std::cout << "[" << static_cast<const char *>(__FUNCTION__) << "]"

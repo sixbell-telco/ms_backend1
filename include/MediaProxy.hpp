@@ -53,6 +53,7 @@ class MediaProxy : public std::enable_shared_from_this<MediaProxy> {
   boost::asio::streambuf in_packet_;
   std::vector<uint8_t> readbuf_;
   PackedMessage<hmp_backend::Request> m_packed_request;
+  MSFactory *_factory;
 };
 
 #endif  //__PLAY_HANDLER_QOWJFOJQWEFOJQEF__
