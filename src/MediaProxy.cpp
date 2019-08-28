@@ -8,20 +8,20 @@
 #include <fstream>
 
 MediaProxy::MediaProxy(boost::asio::io_service &service)
-    : socket_(service), write_strand_(service) {
+    : _socket(service), _write_strand(service) {
   ortp_init();
   _factory = ms_factory_new_with_voip();
 }
 
-boost::asio::ip::tcp::socket &MediaProxy::socket() { return socket_; }
+boost::asio::ip::tcp::socket &MediaProxy::socket() { return _socket; }
 
 void MediaProxy::start() { start_read_header(); }
 
 void MediaProxy::start_read_header() {
-  readbuf_.resize(HEADER_SIZE);
+  _readbuf.resize(HEADER_SIZE);
 
   boost::asio::async_read(
-      socket_, boost::asio::buffer(readbuf_),
+      _socket, boost::asio::buffer(_readbuf),
       [me = shared_from_this()](const boost::system::error_code &ec,
                                 size_t bytes_xfer) {
         me->handle_read_header_done(ec);
@@ -31,7 +31,7 @@ void MediaProxy::start_read_header() {
 void MediaProxy::handle_read_header_done(
     const boost::system::error_code &error) {
   if (!error) {
-    unsigned msg_len = m_packed_request.decode_header(readbuf_);
+    unsigned msg_len = _packed_request.decode_header(_readbuf);
     start_read_body(msg_len);
   } else if (error.value() == boost::asio::error::eof) {
     std::cout
@@ -44,12 +44,12 @@ void MediaProxy::handle_read_header_done(
 }
 
 void MediaProxy::start_read_body(int msg_len) {
-  readbuf_.resize(HEADER_SIZE + msg_len);
+  _readbuf.resize(HEADER_SIZE + msg_len);
   boost::asio::mutable_buffers_1 buf =
-      boost::asio::buffer(&readbuf_[HEADER_SIZE], msg_len);
+      boost::asio::buffer(&_readbuf[HEADER_SIZE], msg_len);
 
   boost::asio::async_read(
-      socket_, buf,
+      _socket, buf,
       [me = shared_from_this()](const boost::system::error_code &ec,
                                 size_t bytes_xfer) {
         me->handle_read_body_done(ec);
@@ -81,8 +81,8 @@ void MediaProxy::service() {
   // auto req = std::shared_ptr<hmp_backend::Request>(new
   // hmp_backend::Request());
   auto req = std::make_shared<hmp_backend::Request>();
-  bool parsedReqWorked = req->ParseFromArray(&readbuf_[HEADER_SIZE],
-                                             readbuf_.size() - HEADER_SIZE);
+  bool parsedReqWorked = req->ParseFromArray(&_readbuf[HEADER_SIZE],
+                                             _readbuf.size() - HEADER_SIZE);
 
   if (parsedReqWorked) {
     prepare_response(req);
@@ -110,7 +110,7 @@ void MediaProxy::prepare_response(
                   << req->ip_remote() << "] port[" << portRemote
                   << "] from file[" << req->play().file() << "]";
 
-        net_async_play(req, _factory, socket_);
+        net_async_play(req, _factory, _socket);
 
       } else {
         std::cout << "[" << static_cast<const char *>(__FUNCTION__) << "]"
