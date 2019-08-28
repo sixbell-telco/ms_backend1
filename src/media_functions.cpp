@@ -13,14 +13,15 @@ UserData::UserData() { ready = false; }
 UserData::~UserData() { ready = false; }
 
 void net_async_play(const std::shared_ptr<hmp_backend::Request> &req,
-                    boost::asio::ip::tcp::socket &socket) {
-  std::thread th([req, &socket]() { net_sync_play(req, socket); });
+                    MSFactory *factory, boost::asio::ip::tcp::socket &socket) {
+  std::thread th(
+      [req, factory, &socket]() { net_sync_play(req, factory, socket); });
   th.detach();
 }
 
 void net_sync_play(const std::shared_ptr<hmp_backend::Request> &req,
-                   boost::asio::ip::tcp::socket &socket) {
-  sync_play(req);
+                   MSFactory *factory, boost::asio::ip::tcp::socket &socket) {
+  sync_play(req, factory);
 
   std::shared_ptr<hmp_backend::Response> resp(new hmp_backend::Response);
   resp->set_type(
@@ -32,7 +33,8 @@ void net_sync_play(const std::shared_ptr<hmp_backend::Request> &req,
   boost::asio::write(socket, boost::asio::buffer(writebuf));
 }
 
-int sync_play(const std::shared_ptr<hmp_backend::Request> &req) {
+int sync_play(const std::shared_ptr<hmp_backend::Request> &req,
+              MSFactory *factory) {
   RtpProfile rtp_profile;
 
   rtp_profile_set_payload(&rtp_profile, PAYLOAD_TYPE, &payload_type_g729);
@@ -45,21 +47,19 @@ int sync_play(const std::shared_ptr<hmp_backend::Request> &req) {
   std::cout << "payload[" << pt->mime_type << "]\n";
   std::cout << "clock rate[" << pt->clock_rate << "]\n";
 
-  std::cout << "1\n";
-
-  MSFilter *fplayer = ms_factory_create_filter(_factory, MS_FILE_PLAYER_ID);
+  MSFilter *fplayer = ms_factory_create_filter(factory, MS_FILE_PLAYER_ID);
   if (fplayer == NULL) {
     std::cerr << "[ERROR] not able to get a file player\n";
     return FAIL;
   }
 
-  MSFilter *encoder = ms_factory_create_encoder(_factory, pt->mime_type);
+  MSFilter *encoder = ms_factory_create_encoder(factory, pt->mime_type);
   if (encoder == NULL) {
     std::cerr << "[ERROR] not able to get an encoder\n";
     return FAIL;
   }
 
-  MSFilter *rtpsend = ms_factory_create_filter(_factory, MS_RTP_SEND_ID);
+  MSFilter *rtpsend = ms_factory_create_filter(factory, MS_RTP_SEND_ID);
   if (rtpsend == NULL) {
     std::cerr << "[ERROR] not able to get a rtpsend\n";
     return FAIL;

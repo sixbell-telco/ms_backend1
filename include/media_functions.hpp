@@ -29,10 +29,10 @@ void callback(void *user_data, MSFilter *f, unsigned int event,
               void *eventdata);
 
 void net_async_play(const std::shared_ptr<hmp_backend::Request> &req,
-                    boost::asio::ip::tcp::socket &socket);
+                    MSFactory *factory, boost::asio::ip::tcp::socket &socket);
 
-void net_sync_play(const std::shared_ptr<hmp_backend::Request> &req,
+void net_sync_play(const std::shared_ptr<hmp_backend::Request> &req, MSFactory *factory,
                    boost::asio::ip::tcp::socket &socket);
-int sync_play(const std::shared_ptr<hmp_backend::Request> &req);
+int sync_play(const std::shared_ptr<hmp_backend::Request> &req, MSFactory *factory);
 
 #endif  //__MEDIA_FUNCTIONS_IFOJIEORIJFEOIRFJ__

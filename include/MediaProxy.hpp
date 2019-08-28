@@ -48,11 +48,12 @@ class MediaProxy : public std::enable_shared_from_this<MediaProxy> {
   void prepare_response(const std::shared_ptr<hmp_backend::Request> &req);
 
  private:
-  boost::asio::ip::tcp::socket socket_;
-  boost::asio::io_service::strand write_strand_;
-  boost::asio::streambuf in_packet_;
-  std::vector<uint8_t> readbuf_;
-  PackedMessage<hmp_backend::Request> m_packed_request;
+  boost::asio::ip::tcp::socket _socket;
+  boost::asio::io_service::strand _write_strand;
+  boost::asio::streambuf _in_packet;
+  std::vector<uint8_t> _readbuf;
+  PackedMessage<hmp_backend::Request> _packed_request;
+  MSFactory *_factory;
 };
 
 #endif  //__PLAY_HANDLER_QOWJFOJQWEFOJQEF__
