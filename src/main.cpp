@@ -13,6 +13,8 @@ const int NUMBER_OF_REPETITIONS = 20;
 const int FAIL = -1;
 const int SUCCESS = 0;
 
+MSFactory *_factory;
+
 int main(int argc, char *argv[]) {
   po::options_description desc("Allowed options");
   desc.add_options()("help", "produce help message")(
@@ -55,6 +57,9 @@ int main(int argc, char *argv[]) {
     std::cout << "[" << static_cast<const char *>(__FUNCTION__) << "]"
               << "ip was not specified, default[" << ip << "]\n";
   }
+
+  ortp_init();
+  _factory = ms_factory_new_with_voip();
 
   try {
     AsioGenericServer<MediaProxy> server(1);

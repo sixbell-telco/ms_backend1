@@ -14,6 +14,7 @@
 #include <boost/asio.hpp>
 
 #include <condition_variable>
+#include <thread>
 
 struct UserData {
   UserData();
@@ -26,6 +27,9 @@ struct UserData {
 
 void callback(void *user_data, MSFilter *f, unsigned int event,
               void *eventdata);
+
+void net_async_play(const std::shared_ptr<hmp_backend::Request> &req,
+                    boost::asio::ip::tcp::socket &socket);
 
 void net_sync_play(const std::shared_ptr<hmp_backend::Request> &req,
                    boost::asio::ip::tcp::socket &socket);
