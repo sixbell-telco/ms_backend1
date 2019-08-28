@@ -108,7 +108,8 @@ void MediaProxy::prepare_response(
 
         std::cout << "[" << req->session_id() << "]start Playing to ip["
                   << req->ip_remote() << "] port[" << portRemote
-                  << "] from file[" << req->play().file() << "]";
+                  << "] from file[" << req->play().file() << "] payload["
+                  << req->payload_type() << "]\n";
 
         net_async_play(req, _factory, _socket);
 
