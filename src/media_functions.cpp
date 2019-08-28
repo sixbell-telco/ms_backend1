@@ -120,7 +120,6 @@ int sync_play(const std::shared_ptr<hmp_backend::Request> &req) {
   if (rtpsend != NULL) ms_filter_destroy(rtpsend);
 
   if (ticker != NULL) ms_ticker_destroy(ticker);
-  if (_factory != NULL) ms_factory_destroy(_factory);
 
   return SUCCESS;
 }
