@@ -2,8 +2,6 @@
 #include "media_functions.hpp"
 #include "packedmessage.h"
 
-const int PAYLOAD_TYPE = 18;
-
 const int FAIL = -1;
 const int SUCCESS = 0;
 
@@ -37,14 +35,14 @@ int sync_play(const std::shared_ptr<hmp_backend::Request> &req,
               MSFactory *factory) {
   RtpProfile rtp_profile;
 
-  rtp_profile_set_payload(&rtp_profile, PAYLOAD_TYPE, &payload_type_g729);
-  PayloadType *pt = rtp_profile_get_payload(&rtp_profile, PAYLOAD_TYPE);
+  rtp_profile_set_payload(&rtp_profile, req->payload_type(),
+                          &payload_type_g729);
+  PayloadType *pt = rtp_profile_get_payload(&rtp_profile, req->payload_type());
   if (pt == NULL) {
     std::cerr << "[ERROR] undefined payload type\n";
     return FAIL;
   }
 
-  std::cout << "payload[" << pt->mime_type << "]\n";
   std::cout << "clock rate[" << pt->clock_rate << "]\n";
 
   MSFilter *fplayer = ms_factory_create_filter(factory, MS_FILE_PLAYER_ID);
@@ -74,7 +72,7 @@ int sync_play(const std::shared_ptr<hmp_backend::Request> &req,
 
   rtp_session_set_remote_addr(rtp_session, req->ip_remote().c_str(),
                               req->port_remote());
-  rtp_session_set_payload_type(rtp_session, PAYLOAD_TYPE);
+  rtp_session_set_payload_type(rtp_session, req->payload_type());
 
   ms_filter_call_method(rtpsend, MS_RTP_SEND_SET_SESSION, rtp_session);
 
