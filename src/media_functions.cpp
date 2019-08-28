@@ -35,8 +35,20 @@ int sync_play(const std::shared_ptr<hmp_backend::Request> &req,
               MSFactory *factory) {
   RtpProfile rtp_profile;
 
-  rtp_profile_set_payload(&rtp_profile, req->payload_type(),
-                          &payload_type_g729);
+  switch (req->payload_type()) {
+    case 18: {
+      rtp_profile_set_payload(&rtp_profile, req->payload_type(),
+                              &payload_type_g729);
+      break;
+    }
+
+    case 0: {
+      rtp_profile_set_payload(&rtp_profile, req->payload_type(),
+                              &payload_type_pcmu8000);
+      break;
+    }
+  }
+
   PayloadType *pt = rtp_profile_get_payload(&rtp_profile, req->payload_type());
   if (pt == NULL) {
     std::cerr << "[ERROR] undefined payload type\n";
@@ -78,7 +90,6 @@ int sync_play(const std::shared_ptr<hmp_backend::Request> &req,
 
   int sr = 8000;
 
-  // std::string wavfile = "bienvenidoTmp.wav";
   std::string wavfile = req->play().file();
   ms_filter_call_method(fplayer, MS_FILE_PLAYER_OPEN, (void *)wavfile.c_str());
   ms_filter_call_method(encoder, MS_FILTER_SET_SAMPLE_RATE, &sr);
