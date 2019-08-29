@@ -35,20 +35,21 @@ int sync_play(const std::shared_ptr<hmp_backend::Request> &req,
               MSFactory *factory) {
   RtpProfile rtp_profile;
 
-  switch (req->payload_type()) {
-    case 18: {
+  RTPPayload p = static_cast<RTPPayload>(req->payload_type());
+  switch (p) {
+    case RTPPayload::G729: {
       rtp_profile_set_payload(&rtp_profile, req->payload_type(),
                               &payload_type_g729);
       break;
     }
 
-    case 8: {
+    case RTPPayload::G711A: {
       rtp_profile_set_payload(&rtp_profile, req->payload_type(),
                               &payload_type_pcma8000);
       break;
     }
 
-    case 0: {
+    case RTPPayload::G711U: {
       rtp_profile_set_payload(&rtp_profile, req->payload_type(),
                               &payload_type_pcmu8000);
       break;

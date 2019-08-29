@@ -25,14 +25,17 @@ struct UserData {
   bool ready;
 };
 
+enum class RTPPayload { G711U, G711A = 8, G729 = 18 };
+
 void callback(void *user_data, MSFilter *f, unsigned int event,
               void *eventdata);
 
 void net_async_play(const std::shared_ptr<hmp_backend::Request> &req,
                     MSFactory *factory, boost::asio::ip::tcp::socket &socket);
 
-void net_sync_play(const std::shared_ptr<hmp_backend::Request> &req, MSFactory *factory,
-                   boost::asio::ip::tcp::socket &socket);
-int sync_play(const std::shared_ptr<hmp_backend::Request> &req, MSFactory *factory);
+void net_sync_play(const std::shared_ptr<hmp_backend::Request> &req,
+                   MSFactory *factory, boost::asio::ip::tcp::socket &socket);
+int sync_play(const std::shared_ptr<hmp_backend::Request> &req,
+              MSFactory *factory);
 
 #endif  //__MEDIA_FUNCTIONS_IFOJIEORIJFEOIRFJ__
