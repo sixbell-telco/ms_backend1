@@ -42,6 +42,12 @@ int sync_play(const std::shared_ptr<hmp_backend::Request> &req,
       break;
     }
 
+    case 8: {
+      rtp_profile_set_payload(&rtp_profile, req->payload_type(),
+                              &payload_type_pcma8000);
+      break;
+    }
+
     case 0: {
       rtp_profile_set_payload(&rtp_profile, req->payload_type(),
                               &payload_type_pcmu8000);
