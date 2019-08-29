@@ -6,6 +6,12 @@ Start studying bcg729 library, used by linphone for encoding g729
 
  To test the codec, the easiest and fastest it seem to be to use ```mediastreamer2```
  to create a play via RTP.
+ 
+# Codec support
+
+ * G729
+ * G711u
+ * G711a
 
 # Compilation
 
