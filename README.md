@@ -71,3 +71,5 @@ For a detail of ```mediastreamer2``` installation please refer to #10
 For a good summary of the results
  * #8
  
+With severals clients concurrently
+ * #20
