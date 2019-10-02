@@ -57,7 +57,11 @@ int main(int argc, char *argv[]) {
   }
 
   try {
-    AsioGenericServer<MediaProxy> server(1);
+    auto rxThreads = std::thread::hardware_concurrency();
+    std::cout << "number of threads for messages reception[" << rxThreads
+              << "]\n";
+
+    AsioGenericServer<MediaProxy> server(rxThreads);
 
     server.start(ip, port);
 
