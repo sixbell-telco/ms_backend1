@@ -8,8 +8,6 @@
 
 namespace po = boost::program_options;
 
-const int NUMBER_OF_REPETITIONS = 20;
-
 const int FAIL = -1;
 const int SUCCESS = 0;
 
