@@ -17,6 +17,15 @@ void net_async_play(const std::shared_ptr<hmp_backend::Request> &req,
   th.detach();
 }
 
+void net_async_start_dtmf_rfc2833(
+    const std::shared_ptr<hmp_backend::Request> &req, MSFactory *factory,
+    boost::asio::ip::tcp::socket &socket) {
+  std::thread th([req, factory, &socket]() {
+    sync_start_dtmf_rfc2833(req, factory, socket);
+  });
+  th.detach();
+}
+
 void net_sync_play(const std::shared_ptr<hmp_backend::Request> &req,
                    MSFactory *factory, boost::asio::ip::tcp::socket &socket) {
   sync_play(req, factory);
@@ -138,6 +147,104 @@ int sync_play(const std::shared_ptr<hmp_backend::Request> &req,
   if (ticker != NULL) ms_ticker_destroy(ticker);
 
   return SUCCESS;
+}
+
+int sync_start_dtmf_rfc2833(const std::shared_ptr<hmp_backend::Request> &req,
+                            MSFactory *factory,
+                            boost::asio::ip::tcp::socket &socket) {
+  std::cout << "[sync_start_dtmf_rfc2833]\n";
+
+  auto payloadType = 96;
+
+  RtpProfile rtp_profile;
+  rtp_profile_set_payload(&rtp_profile, payloadType,
+                          &payload_type_telephone_event);
+
+  PayloadType *pt = rtp_profile_get_payload(&rtp_profile, payloadType);
+  if (pt == NULL) {
+    std::cerr << "[ERROR] undefined payload type\n";
+    return FAIL;
+  }
+
+  MSFilter *rtprecv = ms_factory_create_filter(factory, MS_RTP_RECV_ID);
+  if (rtprecv == NULL) {
+    std::cerr << "[ERROR] not able to get a rtprecv\n";
+    return FAIL;
+  }
+
+  MSFilter *voidsink = ms_factory_create_filter(factory, MS_VOID_SINK_ID);
+  if (voidsink == NULL) {
+    std::cerr << "[ERROR] not able to get a void filter\n";
+    return FAIL;
+  }
+
+  /*create RPT session with oRTP */
+  RtpSession *rtp_session = rtp_session_new(RTP_SESSION_RECVONLY);
+  if (rtp_session == NULL) {
+    std::cerr << "[ERROR] not able to get a rtp session\n";
+    return FAIL;
+  }
+
+  auto rtpPort = 6004;
+  auto rtpIP = "0.0.0.0";
+  rtp_session_set_local_addr(rtp_session, rtpIP, rtpPort, -1);
+  rtp_session_set_recv_payload_type(rtp_session, req->payload_type());
+  rtp_session_set_profile(rtp_session, &rtp_profile);
+  rtp_session_set_payload_type(rtp_session, payloadType);
+
+  ms_filter_call_method(rtprecv, MS_RTP_RECV_SET_SESSION, rtp_session);
+
+  ms_filter_link(rtprecv, 0, voidsink, 0);
+
+  MSTicker *ticker = ms_ticker_new();
+  if (ticker == NULL) {
+    printf("[ERROR] not able to create a ticker\n");
+    return FAIL;
+  }
+  ms_ticker_attach(ticker, rtprecv);
+
+  UserData ud;
+  rtp_session_signal_connect(rtp_session, "telephone-event",
+                             (RtpCallback)recv_tev_cb, &ud);
+  std::cout << "1\n";
+  {
+    std::unique_lock<std::mutex> lk(ud.mx);
+    ud.cv.wait(lk, [&ud] { return ud.ready; });
+  }
+  std::cout << "2\n";
+
+  ms_ticker_detach(ticker, rtprecv);
+  ms_filter_unlink(rtprecv, 0, voidsink, 0);
+
+  if (rtp_session != NULL) rtp_session_destroy(rtp_session);
+  if (rtprecv != NULL) ms_filter_destroy(rtprecv);
+  if (voidsink != NULL) ms_filter_destroy(voidsink);
+
+  if (ticker != NULL) ms_ticker_destroy(ticker);
+
+  return SUCCESS;
+}
+
+static int dtmf_tab[16] = {'0', '1', '2', '3', '4', '5', '6', '7',
+                           '8', '9', '*', '#', 'A', 'B', 'C', 'D'};
+
+void recv_tev_cb(RtpSession *session, unsigned long type, unsigned long dummy,
+                 void *userData) {
+  std::cout << "Receiving telephony event[" << type << " userData[" << userData
+            << "]\n";
+  if (type < 16) printf("This is dtmf %c\n", dtmf_tab[type]);
+  // dtmf_count++;
+  // UserData *ud = static_cast<UserData *>(userData);
+  /*std::cout << "12[" << ud << "]\n";
+  {
+    std::unique_lock<std::mutex> lk(ud->mx);
+    std::cout << "13\n";
+    ud->ready = true;
+    std::cout << "14\n";
+    ud->cv.notify_one();
+    std::cout << "15\n";
+  }
+  std::cout << "16\n";*/
 }
 
 void callback(void *ud, MSFilter *f, unsigned int event, void *eventdata) {

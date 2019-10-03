@@ -130,6 +130,19 @@ void MediaProxy::prepare_response(
       break;
     }
 
+    case hmp_backend::Request::START_DTMF: {
+      const int payloadType = req->payload_type();
+
+      std::cout << "[" << req->session_id() << "]Start DTMF detection from ip["
+                << req->ip_local() << "] port[" << req->port_local()
+                << "] type of dtmf[" << req->start_dtmf().type()
+                << "] payloadType[" << payloadType << "]";
+
+      auto dtmfType = req->start_dtmf().type();
+      net_async_start_dtmf_rfc2833(req, _factory, _socket);
+      break;
+    }
+
     default:
       std::cout << "[" << static_cast<const char *>(__FUNCTION__) << "]"
                 << "unknown request type [" << req->type() << "]";
