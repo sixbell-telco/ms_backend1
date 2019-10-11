@@ -191,6 +191,9 @@ int sync_start_dtmf_rfc2833(const std::shared_ptr<hmp_backend::Request> &req,
   rtp_session_set_recv_payload_type(rtp_session, req->payload_type());
   rtp_session_set_profile(rtp_session, &rtp_profile);
   rtp_session_set_payload_type(rtp_session, payloadType);
+  /*rtp_session_set_scheduling_mode(rtp_session, 1);
+  rtp_session_set_blocking_mode(rtp_session, 1);*/
+  rtp_session_set_recv_buf_size(rtp_session, 256);
 
   ms_filter_call_method(rtprecv, MS_RTP_RECV_SET_SESSION, rtp_session);
 
@@ -205,13 +208,33 @@ int sync_start_dtmf_rfc2833(const std::shared_ptr<hmp_backend::Request> &req,
 
   UserData ud;
   rtp_session_signal_connect(rtp_session, "telephone-event",
-                             (RtpCallback)recv_tev_cb, &ud);
-  std::cout << "1\n";
+                             (RtpCallback)recv_tev_cb, 0);
+  /*std::cout << "1\n";
   {
     std::unique_lock<std::mutex> lk(ud.mx);
     ud.cv.wait(lk, [&ud] { return ud.ready; });
   }
-  std::cout << "2\n";
+  std::cout << "2\n";*/
+  /*while (1) {
+    sleep(1);
+  }*/
+  auto runcond = 1;
+  uint32_t ts = 0;
+  int have_more;
+  int err;
+  unsigned char buffer[160];
+
+  while (runcond) {
+    have_more = 1;
+    while (have_more) {
+      err = rtp_session_recv_with_ts(rtp_session, buffer, 160, ts, &have_more);
+      if (err > 0) {
+        std::cerr << "ERROR .....\n";
+      }
+    }
+    ts += 160;
+    ortp_message("Receiving packet.");
+  }
 
   ms_ticker_detach(ticker, rtprecv);
   ms_filter_unlink(rtprecv, 0, voidsink, 0);
@@ -230,9 +253,11 @@ static int dtmf_tab[16] = {'0', '1', '2', '3', '4', '5', '6', '7',
 
 void recv_tev_cb(RtpSession *session, unsigned long type, unsigned long dummy,
                  void *userData) {
-  std::cout << "Receiving telephony event[" << type << " userData[" << userData
+  std::cout << "here!!!!\n";
+  /*std::cout << "Receiving telephony event[" << type << " userData[" <<
+  userData
             << "]\n";
-  if (type < 16) printf("This is dtmf %c\n", dtmf_tab[type]);
+  if (type < 16) printf("This is dtmf %c\n", dtmf_tab[type]);*/
   // dtmf_count++;
   // UserData *ud = static_cast<UserData *>(userData);
   /*std::cout << "12[" << ud << "]\n";
@@ -248,6 +273,7 @@ void recv_tev_cb(RtpSession *session, unsigned long type, unsigned long dummy,
 }
 
 void callback(void *ud, MSFilter *f, unsigned int event, void *eventdata) {
+  std::cout << "loco\n";
   UserData *userData = static_cast<UserData *>(ud);
 
   switch (event) {
