@@ -15,24 +15,24 @@ MediaProxy::MediaProxy(boost::asio::io_service &service)
 
 boost::asio::ip::tcp::socket &MediaProxy::socket() { return _socket; }
 
-void MediaProxy::start() { start_read_header(); }
+void MediaProxy::start(Sessions &sessions) { start_read_header(sessions); }
 
-void MediaProxy::start_read_header() {
+void MediaProxy::start_read_header(Sessions &sessions) {
   _readbuf.resize(HEADER_SIZE);
 
   boost::asio::async_read(
       _socket, boost::asio::buffer(_readbuf),
-      [me = shared_from_this()](const boost::system::error_code &ec,
-                                size_t bytes_xfer) {
-        me->handle_read_header_done(ec);
+      [me = shared_from_this(), &sessions](const boost::system::error_code &ec,
+                                           size_t bytes_xfer) {
+        me->handle_read_header_done(ec, sessions);
       });
 }
 
-void MediaProxy::handle_read_header_done(
-    const boost::system::error_code &error) {
+void MediaProxy::handle_read_header_done(const boost::system::error_code &error,
+                                         Sessions &sessions) {
   if (!error) {
     unsigned msg_len = _packed_request.decode_header(_readbuf);
-    start_read_body(msg_len);
+    start_read_body(msg_len, sessions);
   } else if (error.value() == boost::asio::error::eof) {
     std::cout
         << "[" << static_cast<const char *>(__FUNCTION__) << "]"
@@ -43,24 +43,25 @@ void MediaProxy::handle_read_header_done(
   }
 }
 
-void MediaProxy::start_read_body(int msg_len) {
+void MediaProxy::start_read_body(int msg_len, Sessions &sessions) {
   _readbuf.resize(HEADER_SIZE + msg_len);
   boost::asio::mutable_buffers_1 buf =
       boost::asio::buffer(&_readbuf[HEADER_SIZE], msg_len);
 
   boost::asio::async_read(
       _socket, buf,
-      [me = shared_from_this()](const boost::system::error_code &ec,
-                                size_t bytes_xfer) {
-        me->handle_read_body_done(ec);
+      [me = shared_from_this(), &sessions](const boost::system::error_code &ec,
+                                           size_t bytes_xfer) {
+        me->handle_read_body_done(ec, sessions);
       });
 }
 
-void MediaProxy::handle_read_body_done(const boost::system::error_code &error) {
+void MediaProxy::handle_read_body_done(const boost::system::error_code &error,
+                                       Sessions &sessions) {
   if (!error) {
     /*service function handles all the logic of the service!!!!, bussiness
      * logic*/
-    service();
+    service(sessions);
     /************/
     /*with this call now we can receive several message over the same tcp/ip
      * connection,
@@ -69,7 +70,7 @@ void MediaProxy::handle_read_body_done(const boost::system::error_code &error) {
      * efficient. I REPEAT with this call now the server design in terms of
      * networking, is one connection by API-MR session, this can be change
      * easily now if required*/
-    start_read_header();
+    start_read_header(sessions);
 
   } else {
     std::cerr << "[" << static_cast<const char *>(__FUNCTION__) << "]"
@@ -77,7 +78,7 @@ void MediaProxy::handle_read_body_done(const boost::system::error_code &error) {
   }
 }
 
-void MediaProxy::service() {
+void MediaProxy::service(Sessions &sessions) {
   // auto req = std::shared_ptr<hmp_backend::Request>(new
   // hmp_backend::Request());
   auto req = std::make_shared<hmp_backend::Request>();
@@ -85,7 +86,7 @@ void MediaProxy::service() {
                                              _readbuf.size() - HEADER_SIZE);
 
   if (parsedReqWorked) {
-    prepare_response(req);
+    prepare_response(req, sessions);
   }
 }
 
@@ -95,7 +96,7 @@ int fileSize(const std::string &file) {
 }
 
 void MediaProxy::prepare_response(
-    const std::shared_ptr<hmp_backend::Request> &req) {
+    const std::shared_ptr<hmp_backend::Request> &req, Sessions &sessions) {
   std::shared_ptr<hmp_backend::Response> resp(new hmp_backend::Response);
 
   std::string value;
@@ -138,7 +139,7 @@ void MediaProxy::prepare_response(
                 << "] type of dtmf[" << req->start_dtmf().type()
                 << "] payloadType[" << payloadType << "]";
 
-      net_async_start_dtmf_rfc2833(req, _factory, _socket);
+      net_async_start_dtmf_rfc2833(sessions, req, _factory, _socket);
       break;
     }
 
@@ -146,7 +147,7 @@ void MediaProxy::prepare_response(
       std::cout << "[" << req->session_id() << "]stop DTMF detection from ip["
                 << req->ip_local() << "] port[" << req->port_local() << "]";
 
-      net_sync_stop_dtmf(req, _factory, _socket);
+      net_sync_stop_dtmf(sessions, req, _factory, _socket);
       break;
     }
 

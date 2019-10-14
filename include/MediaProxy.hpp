@@ -2,6 +2,7 @@
 #ifndef __PLAY_HANDLER_QOWJFOJQWEFOJQEF__
 #define __PLAY_HANDLER_QOWJFOJQWEFOJQEF__
 
+#include "Sessions.hpp"
 #include "media_functions.hpp"
 
 #include "packedmessage.h"
@@ -32,20 +33,23 @@ class MediaProxy : public std::enable_shared_from_this<MediaProxy> {
 
   boost::asio::ip::tcp::socket &socket();
 
-  void start();
+  void start(Sessions &sessions);
 
  private:
-  void start_read_header();
+  void start_read_header(Sessions &sessions);
 
-  void handle_read_header_done(const boost::system::error_code &error);
+  void handle_read_header_done(const boost::system::error_code &error,
+                               Sessions &sessions);
 
-  void start_read_body(int msg_len);
+  void start_read_body(int msg_len, Sessions &sessions);
 
-  void handle_read_body_done(const boost::system::error_code &error);
+  void handle_read_body_done(const boost::system::error_code &error,
+                             Sessions &sessions);
 
-  void service();
+  void service(Sessions &sessions);
 
-  void prepare_response(const std::shared_ptr<hmp_backend::Request> &req);
+  void prepare_response(const std::shared_ptr<hmp_backend::Request> &req,
+                        Sessions &sessions);
 
  private:
   boost::asio::ip::tcp::socket _socket;

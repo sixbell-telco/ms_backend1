@@ -1,14 +1,14 @@
 
 #include "media_functions.hpp"
+#include "UserData.hpp"
 #include "packedmessage.h"
+
+#include <thread>
 
 const int FAIL = -1;
 const int SUCCESS = 0;
 
 extern MSFactory *_factory;
-
-UserData::UserData() { ready = false; }
-UserData::~UserData() { ready = false; }
 
 void net_async_play(const std::shared_ptr<hmp_backend::Request> &req,
                     MSFactory *factory, boost::asio::ip::tcp::socket &socket) {
@@ -18,10 +18,10 @@ void net_async_play(const std::shared_ptr<hmp_backend::Request> &req,
 }
 
 void net_async_start_dtmf_rfc2833(
-    const std::shared_ptr<hmp_backend::Request> &req, MSFactory *factory,
-    boost::asio::ip::tcp::socket &socket) {
-  std::thread th([req, factory, &socket]() {
-    sync_start_dtmf_rfc2833(req, factory, socket);
+    Sessions &sessions, const std::shared_ptr<hmp_backend::Request> &req,
+    MSFactory *factory, boost::asio::ip::tcp::socket &socket) {
+  std::thread th([&sessions, req, factory, &socket]() {
+    sync_start_dtmf_rfc2833(sessions, req, factory, socket);
   });
   th.detach();
 }
@@ -149,7 +149,8 @@ int sync_play(const std::shared_ptr<hmp_backend::Request> &req,
   return SUCCESS;
 }
 
-int sync_start_dtmf_rfc2833(const std::shared_ptr<hmp_backend::Request> &req,
+int sync_start_dtmf_rfc2833(Sessions &sessions,
+                            const std::shared_ptr<hmp_backend::Request> &req,
                             MSFactory *factory,
                             boost::asio::ip::tcp::socket &socket) {
   std::cout << "[sync_start_dtmf_rfc2833]\n";
@@ -207,6 +208,7 @@ int sync_start_dtmf_rfc2833(const std::shared_ptr<hmp_backend::Request> &req,
   ms_ticker_attach(ticker, rtprecv);
 
   UserData ud;
+  ud.resourceID = req->session_id();
   ud.socket = &socket;
   rtp_session_signal_connect(rtp_session, "telephone-event",
                              (RtpCallback)recv_tev_cb, &ud);
@@ -229,8 +231,9 @@ int sync_start_dtmf_rfc2833(const std::shared_ptr<hmp_backend::Request> &req,
   return SUCCESS;
 }
 
-void sync_stop_dtmf(const std::shared_ptr<hmp_backend::Request> &req) {
-  std::cout << "[sync_stop_dtmf]\n";
+void sync_stop_dtmf(Sessions &sessions,
+                    const std::shared_ptr<hmp_backend::Request> &req) {
+  std::cout << "[" << req->session_id() << "][sync_stop_dtmf]\n";
   // auto &data = sessions.get(req->session_id());
 
   // GstMessage *msg = gst_message_new_eos(nullptr);
@@ -242,13 +245,20 @@ void sync_stop_dtmf(const std::shared_ptr<hmp_backend::Request> &req) {
   userData.sessionID = req->session_id();
 
   net_bus_call(nullptr, msg, &userData);*/
+  /*UserData *ud = static_cast<UserData *>(userData);
+  {
+    std::unique_lock<std::mutex> lk(ud->mx);
+    ud->ready = true;
+    ud->cv.notify_one();
+  }*/
 }
 
-void net_sync_stop_dtmf(const std::shared_ptr<hmp_backend::Request> &req,
+void net_sync_stop_dtmf(Sessions &sessions,
+                        const std::shared_ptr<hmp_backend::Request> &req,
                         MSFactory *factory,
                         boost::asio::ip::tcp::socket &socket) {
-  std::cout << "[net_sync_stop_dtmf]\n";
-  sync_stop_dtmf(req);
+  std::cout << "[" << req->session_id() << "][net_sync_stop_dtmf]\n";
+  sync_stop_dtmf(sessions, req);
 
   std::shared_ptr<hmp_backend::Response> resp(new hmp_backend::Response);
   resp->set_type(
@@ -266,11 +276,13 @@ static int dtmf_tab[16] = {'0', '1', '2', '3', '4', '5', '6', '7',
 
 void recv_tev_cb(RtpSession *session, unsigned long type, void *userData,
                  unsigned long dummy) {
-  std::cout << "Receiving telephony event[" << type << "] userData[" << userData
-            << "] session[" << session << "]\n";
-  if (type < 16) printf("This is dtmf %c\n", dtmf_tab[type]);
-
   UserData *ud = static_cast<UserData *>(userData);
+  std::cout << "[" << ud->resourceID << "]Receiving telephony event[" << type
+            << "] userData[" << userData << "] session[" << session << "]\n";
+  if (type < 16) {
+    std::cout << "[" << ud->resourceID << "] This is dtmf [" << dtmf_tab[type]
+              << "]\n";
+  }
   // dtmf_count++;
   /*UserData *ud = static_cast<UserData *>(userData);
   {
@@ -290,7 +302,8 @@ void recv_tev_cb(RtpSession *session, unsigned long type, void *userData,
   std::vector<uint8_t> writebuf;
   PackedMessage<hmp_backend::Response> resp_msg(resp);
   resp_msg.pack(writebuf);
-  std::cout << "sending back message to client with digit [" << type << "]\n";
+  // std::cout << "sending back message to client with digit [" << type <<
+  // "]\n";
   boost::asio::write(*(ud->socket), boost::asio::buffer(writebuf));
 }
 
