@@ -138,8 +138,15 @@ void MediaProxy::prepare_response(
                 << "] type of dtmf[" << req->start_dtmf().type()
                 << "] payloadType[" << payloadType << "]";
 
-      auto dtmfType = req->start_dtmf().type();
       net_async_start_dtmf_rfc2833(req, _factory, _socket);
+      break;
+    }
+
+    case hmp_backend::Request::STOP_DTMF: {
+      std::cout << "[" << req->session_id() << "]stop DTMF detection from ip["
+                << req->ip_local() << "] port[" << req->port_local() << "]";
+
+      net_sync_stop_dtmf(req, _factory, _socket);
       break;
     }
 

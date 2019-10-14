@@ -207,34 +207,15 @@ int sync_start_dtmf_rfc2833(const std::shared_ptr<hmp_backend::Request> &req,
   ms_ticker_attach(ticker, rtprecv);
 
   UserData ud;
+  ud.socket = &socket;
   rtp_session_signal_connect(rtp_session, "telephone-event",
-                             (RtpCallback)recv_tev_cb, 0);
-  /*std::cout << "1\n";
+                             (RtpCallback)recv_tev_cb, &ud);
   {
     std::unique_lock<std::mutex> lk(ud.mx);
     ud.cv.wait(lk, [&ud] { return ud.ready; });
   }
-  std::cout << "2\n";*/
-  /*while (1) {
-    sleep(1);
-  }*/
-  auto runcond = 1;
-  uint32_t ts = 0;
-  int have_more;
-  int err;
-  unsigned char buffer[160];
 
-  while (runcond) {
-    have_more = 1;
-    while (have_more) {
-      err = rtp_session_recv_with_ts(rtp_session, buffer, 160, ts, &have_more);
-      if (err > 0) {
-        std::cerr << "ERROR .....\n";
-      }
-    }
-    ts += 160;
-    ortp_message("Receiving packet.");
-  }
+  std::cout << "done reveiving RFC2833\n";
 
   ms_ticker_detach(ticker, rtprecv);
   ms_filter_unlink(rtprecv, 0, voidsink, 0);
@@ -248,32 +229,72 @@ int sync_start_dtmf_rfc2833(const std::shared_ptr<hmp_backend::Request> &req,
   return SUCCESS;
 }
 
+void sync_stop_dtmf(const std::shared_ptr<hmp_backend::Request> &req) {
+  std::cout << "[sync_stop_dtmf]\n";
+  // auto &data = sessions.get(req->session_id());
+
+  // GstMessage *msg = gst_message_new_eos(nullptr);
+
+  /*UserData userData;
+  userData.loop = &(data->loop);
+  userData.socket = nullptr;
+  userData.bargein = false;
+  userData.sessionID = req->session_id();
+
+  net_bus_call(nullptr, msg, &userData);*/
+}
+
+void net_sync_stop_dtmf(const std::shared_ptr<hmp_backend::Request> &req,
+                        MSFactory *factory,
+                        boost::asio::ip::tcp::socket &socket) {
+  std::cout << "[net_sync_stop_dtmf]\n";
+  sync_stop_dtmf(req);
+
+  std::shared_ptr<hmp_backend::Response> resp(new hmp_backend::Response);
+  resp->set_type(
+      hmp_backend::Response_ResponseType::Response_ResponseType_STOP_DTMF_DONE);
+  resp->set_session_id(req->session_id());
+
+  std::vector<uint8_t> writebuf;
+  PackedMessage<hmp_backend::Response> resp_msg(resp);
+  resp_msg.pack(writebuf);
+  boost::asio::write(socket, boost::asio::buffer(writebuf));
+}
+
 static int dtmf_tab[16] = {'0', '1', '2', '3', '4', '5', '6', '7',
                            '8', '9', '*', '#', 'A', 'B', 'C', 'D'};
 
-void recv_tev_cb(RtpSession *session, unsigned long type, unsigned long dummy,
-                 void *userData) {
-  std::cout << "here!!!!\n";
-  /*std::cout << "Receiving telephony event[" << type << " userData[" <<
-  userData
-            << "]\n";
-  if (type < 16) printf("This is dtmf %c\n", dtmf_tab[type]);*/
+void recv_tev_cb(RtpSession *session, unsigned long type, void *userData,
+                 unsigned long dummy) {
+  std::cout << "Receiving telephony event[" << type << "] userData[" << userData
+            << "] session[" << session << "]\n";
+  if (type < 16) printf("This is dtmf %c\n", dtmf_tab[type]);
+
+  UserData *ud = static_cast<UserData *>(userData);
   // dtmf_count++;
-  // UserData *ud = static_cast<UserData *>(userData);
-  /*std::cout << "12[" << ud << "]\n";
+  /*UserData *ud = static_cast<UserData *>(userData);
   {
     std::unique_lock<std::mutex> lk(ud->mx);
-    std::cout << "13\n";
     ud->ready = true;
-    std::cout << "14\n";
     ud->cv.notify_one();
-    std::cout << "15\n";
-  }
-  std::cout << "16\n";*/
+  }*/
+  std::shared_ptr<hmp_backend::Response> resp(new hmp_backend::Response);
+  auto notify = new (hmp_backend::Response_NotifyDtmf);
+
+  notify->set_digit(type);
+  resp->set_allocated_notify_dtmf(notify);
+
+  /*responding via networking*/
+  resp->set_type(
+      hmp_backend::Response_ResponseType::Response_ResponseType_NOTIFY_DTMF);
+  std::vector<uint8_t> writebuf;
+  PackedMessage<hmp_backend::Response> resp_msg(resp);
+  resp_msg.pack(writebuf);
+  std::cout << "sending back message to client with digit [" << type << "]\n";
+  boost::asio::write(*(ud->socket), boost::asio::buffer(writebuf));
 }
 
 void callback(void *ud, MSFilter *f, unsigned int event, void *eventdata) {
-  std::cout << "loco\n";
   UserData *userData = static_cast<UserData *>(ud);
 
   switch (event) {
