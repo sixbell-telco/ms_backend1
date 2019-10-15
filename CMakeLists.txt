@@ -32,6 +32,7 @@ add_executable(ms_play
   src/media_functions.cpp
   src/media_functions_bargein.cpp
   src/MediaProxy.cpp
+  src/callbacks.cpp
   hmp_backend.pb.cc
   )
 

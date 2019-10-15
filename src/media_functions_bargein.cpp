@@ -1,6 +1,11 @@
 
 #include "media_functions_bargein.hpp"
+#include "RTPPayload.hpp"
+#include "callbacks.hpp"
 #include "packedmessage.h"
+
+#include <mediastreamer2/msfileplayer.h>
+#include <mediastreamer2/msrtp.h>
 
 #include <thread>
 
@@ -55,10 +60,115 @@ void async_bargein_rfc2833(Sessions &sessions,
   th.detach();
 }
 
-void sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
-                       MSFactory *factory, std::condition_variable &cv,
-                       std::mutex &mx, bool &ready, UserData &dataS) {
+int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
+                      MSFactory *factory, std::condition_variable &cv,
+                      std::mutex &mx, bool &ready, UserData &dataS) {
   std::cout << "[" << req->session_id() << "] [sync_play_bargein]\n";
+  RtpProfile rtp_profile;
+
+  RTPPayload p = static_cast<RTPPayload>(req->payload_type());
+  switch (p) {
+    case RTPPayload::G729: {
+      rtp_profile_set_payload(&rtp_profile, req->payload_type(),
+                              &payload_type_g729);
+      break;
+    }
+
+    case RTPPayload::G711A: {
+      rtp_profile_set_payload(&rtp_profile, req->payload_type(),
+                              &payload_type_pcma8000);
+      break;
+    }
+
+    case RTPPayload::G711U: {
+      rtp_profile_set_payload(&rtp_profile, req->payload_type(),
+                              &payload_type_pcmu8000);
+      break;
+    }
+  }
+
+  PayloadType *pt = rtp_profile_get_payload(&rtp_profile, req->payload_type());
+  if (pt == NULL) {
+    std::cerr << "[ERROR] undefined payload type\n";
+    return -1;
+  }
+
+  std::cout << "clock rate[" << pt->clock_rate << "]\n";
+
+  MSFilter *fplayer = ms_factory_create_filter(factory, MS_FILE_PLAYER_ID);
+  if (fplayer == NULL) {
+    std::cerr << "[ERROR] not able to get a file player\n";
+    return -1;
+  }
+
+  MSFilter *encoder = ms_factory_create_encoder(factory, pt->mime_type);
+  if (encoder == NULL) {
+    std::cerr << "[ERROR] not able to get an encoder\n";
+    return -1;
+  }
+
+  MSFilter *rtpsend = ms_factory_create_filter(factory, MS_RTP_SEND_ID);
+  if (rtpsend == NULL) {
+    std::cerr << "[ERROR] not able to get a rtpsend\n";
+    return -1;
+  }
+
+  /*create RPT session with oRTP */
+  RtpSession *rtp_session = rtp_session_new(RTP_SESSION_SENDONLY);
+  if (rtp_session == NULL) {
+    std::cerr << "[ERROR] not able to get a rtp session\n";
+    return -1;
+  }
+
+  rtp_session_set_remote_addr(rtp_session, req->ip_remote().c_str(),
+                              req->port_remote());
+  rtp_session_set_payload_type(rtp_session, req->payload_type());
+
+  ms_filter_call_method(rtpsend, MS_RTP_SEND_SET_SESSION, rtp_session);
+
+  int sr = 8000;
+
+  std::string wavfile = req->play().file();
+  ms_filter_call_method(fplayer, MS_FILE_PLAYER_OPEN, (void *)wavfile.c_str());
+  ms_filter_call_method(encoder, MS_FILTER_SET_SAMPLE_RATE, &sr);
+
+  ms_filter_call_method_noarg(fplayer, MS_FILE_PLAYER_START);
+
+  ms_filter_link(fplayer, 0, encoder, 0);
+  ms_filter_link(encoder, 0, rtpsend, 0);
+
+  int val = 0;
+  ms_filter_call_method(fplayer, MS_FILTER_GET_SAMPLE_RATE, &val);
+  std::cout << "sample rate[" << val << "]\n";
+
+  MSTicker *ticker = ms_ticker_new();
+  if (ticker == NULL) {
+    printf("[ERROR] not able to create a ticker\n");
+    return -1;
+  }
+  ms_ticker_attach(ticker, fplayer);
+
+  UserData ud;
+  ms_filter_add_notify_callback(fplayer, (MSFilterNotifyFunc)callback, &ud,
+                                TRUE);
+  {
+    std::unique_lock<std::mutex> lk(ud.mx);
+    ud.cv.wait(lk, [&ud] { return ud.ready; });
+  }
+
+  ms_ticker_detach(ticker, fplayer);
+  /*destroying everything*/
+  ms_filter_unlink(fplayer, 0, encoder, 0);
+  ms_filter_unlink(encoder, 0, rtpsend, 0);
+
+  if (rtp_session != NULL) rtp_session_destroy(rtp_session);
+  if (fplayer != NULL) ms_filter_destroy(fplayer);
+  if (encoder != NULL) ms_filter_destroy(encoder);
+  if (rtpsend != NULL) ms_filter_destroy(rtpsend);
+
+  if (ticker != NULL) ms_ticker_destroy(ticker);
+
+  return 0;
 }
 void sync_start_dtmf_bargein_rfc2833(
     Sessions &sessions, const std::shared_ptr<hmp_backend::Request> &req,
