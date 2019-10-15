@@ -13,7 +13,7 @@ class Sessions {
  public:
   void add(std::string key) {
     std::lock_guard<std::mutex> guard(_m);
-    _sessions.emplace(key, std::make_unique<UserData>());
+    _sessions.emplace(key, std::make_shared<UserData>());
   }
 
   void erase(std::string key) {
@@ -21,13 +21,13 @@ class Sessions {
     _sessions.erase(key);
   }
 
-  std::unique_ptr<UserData> &get(std::string key) {
+  std::shared_ptr<UserData> &get(std::string key) {
     std::lock_guard<std::mutex> guard(_m);
     return _sessions[key];
   }
 
  private:
-  std::map<std::string, std::unique_ptr<UserData>> _sessions;
+  std::map<std::string, std::shared_ptr<UserData>> _sessions;
   std::mutex _m;
 };
 #endif  //__SESSIONS_QEFIQEWJFOQIJWEF__

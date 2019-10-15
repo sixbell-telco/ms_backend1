@@ -211,7 +211,7 @@ int sync_start_dtmf_rfc2833(Sessions &sessions,
   ud->socket = &socket;
 
   rtp_session_signal_connect(rtp_session, "telephone-event",
-                             (RtpCallback)recv_tev_cb, ud.get());
+                             (RtpCallback)recv_tev_cb, &ud);
 
   std::cout << "[" << req->session_id() << "]waiting for RFC2833 events....\n";
   {
@@ -266,20 +266,15 @@ static int dtmf_tab[16] = {'0', '1', '2', '3', '4', '5', '6', '7',
 
 void recv_tev_cb(RtpSession *session, unsigned long type, void *userData,
                  unsigned long dummy) {
-  UserData *ud = static_cast<UserData *>(userData);
-  std::cout << "[" << ud->resourceID << "]Receiving telephony event[" << type
-            << "] userData[" << userData << "] session[" << session << "]\n";
+  std::shared_ptr<UserData> *pud =
+      static_cast<std::shared_ptr<UserData> *>(userData);
+  std::cout << "[" << (*pud)->resourceID << "]Receiving telephony event["
+            << type << "] userData[" << userData << "] session[" << session
+            << "]\n";
   if (type < 16) {
-    std::cout << "[" << ud->resourceID << "] This is dtmf [" << dtmf_tab[type]
-              << "]\n";
+    std::cout << "[" << (*pud)->resourceID << "] This is dtmf ["
+              << dtmf_tab[type] << "]\n";
   }
-  // dtmf_count++;
-  /*UserData *ud = static_cast<UserData *>(userData);
-  {
-    std::unique_lock<std::mutex> lk(ud->mx);
-    ud->ready = true;
-    ud->cv.notify_one();
-  }*/
   std::shared_ptr<hmp_backend::Response> resp(new hmp_backend::Response);
   auto notify = new (hmp_backend::Response_NotifyDtmf);
 
@@ -292,9 +287,7 @@ void recv_tev_cb(RtpSession *session, unsigned long type, void *userData,
   std::vector<uint8_t> writebuf;
   PackedMessage<hmp_backend::Response> resp_msg(resp);
   resp_msg.pack(writebuf);
-  // std::cout << "sending back message to client with digit [" << type <<
-  // "]\n";
-  boost::asio::write(*(ud->socket), boost::asio::buffer(writebuf));
+  boost::asio::write(*((*pud)->socket), boost::asio::buffer(writebuf));
 }
 
 void callback(void *ud, MSFilter *f, unsigned int event, void *eventdata) {
