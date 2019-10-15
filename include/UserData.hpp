@@ -13,6 +13,7 @@ struct UserData {
   bool ready;
   boost::asio::ip::tcp::socket *socket;
   std::string resourceID;
+  int bargeinDigit;
 };
 
 #endif  //__USERDATA_QIFJQOWEIJFQOWIEFJ__
