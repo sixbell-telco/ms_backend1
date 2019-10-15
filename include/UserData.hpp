@@ -14,6 +14,7 @@ struct UserData {
   boost::asio::ip::tcp::socket *socket;
   std::string resourceID;
   int bargeinDigit;
+  bool bargein;
 };
 
 #endif  //__USERDATA_QIFJQOWEIJFQOWIEFJ__

@@ -30,13 +30,18 @@ void recv_tev_cb(RtpSession *session, unsigned long type, void *userData,
   notify->set_digit(type);
   resp->set_allocated_notify_dtmf(notify);
 
-  /*responding via networking*/
-  resp->set_type(
-      hmp_backend::Response_ResponseType::Response_ResponseType_NOTIFY_DTMF);
-  std::vector<uint8_t> writebuf;
-  PackedMessage<hmp_backend::Response> resp_msg(resp);
-  resp_msg.pack(writebuf);
-  boost::asio::write(*((*pud)->socket), boost::asio::buffer(writebuf));
+  if ((*pud)->bargein) {
+    std::cout << "[recv_tev_cb] bargein\n";
+  } else {
+    std::cout << "[recv_tev_cb] no bargein\n";
+    /*responding via networking*/
+    resp->set_type(
+        hmp_backend::Response_ResponseType::Response_ResponseType_NOTIFY_DTMF);
+    std::vector<uint8_t> writebuf;
+    PackedMessage<hmp_backend::Response> resp_msg(resp);
+    resp_msg.pack(writebuf);
+    boost::asio::write(*((*pud)->socket), boost::asio::buffer(writebuf));
+  }
 }
 
 void callback(void *ud, MSFilter *f, unsigned int event, void *eventdata) {
