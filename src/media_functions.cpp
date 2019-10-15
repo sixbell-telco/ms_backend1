@@ -157,8 +157,8 @@ int sync_start_dtmf_rfc2833(Sessions &sessions,
   std::cout << "[" << req->session_id() << "][sync_start_dtmf_rfc2833] ["
             << &sessions << "]\n";
 
-  UserData *ud = new UserData();
-  sessions.add(req->session_id(), ud);
+  UserData ud;
+  sessions.add(req->session_id(), &ud);
   // sessions.add(req->session_id());
   // auto &data = sessions.get(req->session_id());
 
@@ -209,15 +209,15 @@ int sync_start_dtmf_rfc2833(Sessions &sessions,
   ms_ticker_attach(ticker, rtprecv);
 
   // UserData ud;
-  ud->resourceID = req->session_id();
-  ud->socket = &socket;
+  ud.resourceID = req->session_id();
+  ud.socket = &socket;
   rtp_session_signal_connect(rtp_session, "telephone-event",
-                             (RtpCallback)recv_tev_cb, ud);
+                             (RtpCallback)recv_tev_cb, &ud);
 
   std::cout << "waiting for events\n";
   {
-    std::unique_lock<std::mutex> lk(ud->mx);
-    ud->cv.wait(lk, [&ud] { return ud->ready; });
+    std::unique_lock<std::mutex> lk(ud.mx);
+    ud.cv.wait(lk, [&ud] { return ud.ready; });
   }
 
   ms_ticker_detach(ticker, rtprecv);
