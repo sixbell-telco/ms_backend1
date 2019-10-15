@@ -196,7 +196,6 @@ int sync_start_dtmf_rfc2833(Sessions &sessions,
   rtp_session_set_payload_type(rtp_session, payloadType);
   /*rtp_session_set_scheduling_mode(rtp_session, 1);
   rtp_session_set_blocking_mode(rtp_session, 1);*/
-  // rtp_session_set_recv_buf_size(rtp_session, 256);
 
   ms_filter_call_method(rtprecv, MS_RTP_RECV_SET_SESSION, rtp_session);
 
