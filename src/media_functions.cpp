@@ -162,7 +162,7 @@ int sync_start_dtmf_rfc2833(Sessions &sessions,
   // sessions.add(req->session_id());
   // auto &data = sessions.get(req->session_id());
 
-  auto payloadType = 96;
+  const auto payloadType = 96;
 
   RtpProfile *rtp_profile = new RtpProfile();
   rtp_profile_set_payload(rtp_profile, payloadType,
@@ -190,19 +190,13 @@ int sync_start_dtmf_rfc2833(Sessions &sessions,
   auto rtpPort = 6004;
   auto rtpIP = "0.0.0.0";
 
-  std::cout << "3\n";
   rtp_session_set_local_addr(rtp_session, rtpIP, rtpPort, -1);
-  std::cout << "4\n";
   rtp_session_set_recv_payload_type(rtp_session, req->payload_type());
-  std::cout << "4.1rtp_session[" << &rtp_session << "] rtp_profile["
-            << rtp_profile << "]\n";
   rtp_session_set_profile(rtp_session, rtp_profile);
-  std::cout << "4.2\n";
   rtp_session_set_payload_type(rtp_session, payloadType);
-  std::cout << "5\n";
   /*rtp_session_set_scheduling_mode(rtp_session, 1);
   rtp_session_set_blocking_mode(rtp_session, 1);*/
-  rtp_session_set_recv_buf_size(rtp_session, 256);
+  // rtp_session_set_recv_buf_size(rtp_session, 256);
 
   ms_filter_call_method(rtprecv, MS_RTP_RECV_SET_SESSION, rtp_session);
 
@@ -227,8 +221,6 @@ int sync_start_dtmf_rfc2833(Sessions &sessions,
     ud->cv.wait(lk, [&ud] { return ud->ready; });
   }
 
-  std::cout << "done reveiving RFC2833\n";
-
   ms_ticker_detach(ticker, rtprecv);
   ms_filter_unlink(rtprecv, 0, voidsink, 0);
 
@@ -237,6 +229,8 @@ int sync_start_dtmf_rfc2833(Sessions &sessions,
   if (voidsink != NULL) ms_filter_destroy(voidsink);
 
   if (ticker != NULL) ms_ticker_destroy(ticker);
+
+  std::cout << "done reveiving RFC2833\n";
 
   return SUCCESS;
 }
