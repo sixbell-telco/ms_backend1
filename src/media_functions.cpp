@@ -153,19 +153,20 @@ int sync_start_dtmf_rfc2833(Sessions &sessions,
                             const std::shared_ptr<hmp_backend::Request> &req,
                             MSFactory *factory,
                             boost::asio::ip::tcp::socket &socket) {
-  std::cout << "[sync_start_dtmf_rfc2833]\n";
+  std::cout << "[" << req->session_id() << "][sync_start_dtmf_rfc2833]\n";
+  std::cout << "[" << req->session_id() << "][sync_start_dtmf_rfc2833] ["
+            << &sessions << "]\n";
+
+  UserData *ud = new UserData();
+  sessions.add(req->session_id(), ud);
+  // sessions.add(req->session_id());
+  // auto &data = sessions.get(req->session_id());
 
   auto payloadType = 96;
 
-  RtpProfile rtp_profile;
-  rtp_profile_set_payload(&rtp_profile, payloadType,
+  RtpProfile *rtp_profile = new RtpProfile();
+  rtp_profile_set_payload(rtp_profile, payloadType,
                           &payload_type_telephone_event);
-
-  PayloadType *pt = rtp_profile_get_payload(&rtp_profile, payloadType);
-  if (pt == NULL) {
-    std::cerr << "[ERROR] undefined payload type\n";
-    return FAIL;
-  }
 
   MSFilter *rtprecv = ms_factory_create_filter(factory, MS_RTP_RECV_ID);
   if (rtprecv == NULL) {
@@ -188,10 +189,17 @@ int sync_start_dtmf_rfc2833(Sessions &sessions,
 
   auto rtpPort = 6004;
   auto rtpIP = "0.0.0.0";
+
+  std::cout << "3\n";
   rtp_session_set_local_addr(rtp_session, rtpIP, rtpPort, -1);
+  std::cout << "4\n";
   rtp_session_set_recv_payload_type(rtp_session, req->payload_type());
-  rtp_session_set_profile(rtp_session, &rtp_profile);
+  std::cout << "4.1rtp_session[" << &rtp_session << "] rtp_profile["
+            << rtp_profile << "]\n";
+  rtp_session_set_profile(rtp_session, rtp_profile);
+  std::cout << "4.2\n";
   rtp_session_set_payload_type(rtp_session, payloadType);
+  std::cout << "5\n";
   /*rtp_session_set_scheduling_mode(rtp_session, 1);
   rtp_session_set_blocking_mode(rtp_session, 1);*/
   rtp_session_set_recv_buf_size(rtp_session, 256);
@@ -207,14 +215,16 @@ int sync_start_dtmf_rfc2833(Sessions &sessions,
   }
   ms_ticker_attach(ticker, rtprecv);
 
-  UserData ud;
-  ud.resourceID = req->session_id();
-  ud.socket = &socket;
+  // UserData ud;
+  ud->resourceID = req->session_id();
+  ud->socket = &socket;
   rtp_session_signal_connect(rtp_session, "telephone-event",
-                             (RtpCallback)recv_tev_cb, &ud);
+                             (RtpCallback)recv_tev_cb, ud);
+
+  std::cout << "waiting for events\n";
   {
-    std::unique_lock<std::mutex> lk(ud.mx);
-    ud.cv.wait(lk, [&ud] { return ud.ready; });
+    std::unique_lock<std::mutex> lk(ud->mx);
+    ud->cv.wait(lk, [&ud] { return ud->ready; });
   }
 
   std::cout << "done reveiving RFC2833\n";
@@ -234,7 +244,9 @@ int sync_start_dtmf_rfc2833(Sessions &sessions,
 void sync_stop_dtmf(Sessions &sessions,
                     const std::shared_ptr<hmp_backend::Request> &req) {
   std::cout << "[" << req->session_id() << "][sync_stop_dtmf]\n";
-  // auto &data = sessions.get(req->session_id());
+  auto ud = sessions.get(req->session_id());
+
+  std::cout << "[sync_stop_dtmd] resourceID[" << ud->resourceID << "]\n";
 
   // GstMessage *msg = gst_message_new_eos(nullptr);
 
@@ -245,12 +257,14 @@ void sync_stop_dtmf(Sessions &sessions,
   userData.sessionID = req->session_id();
 
   net_bus_call(nullptr, msg, &userData);*/
-  /*UserData *ud = static_cast<UserData *>(userData);
   {
     std::unique_lock<std::mutex> lk(ud->mx);
     ud->ready = true;
     ud->cv.notify_one();
-  }*/
+  }
+
+  std::cout << "[sync_stop_dtmd] Stop DTMF done!!! resourceID["
+            << ud->resourceID << "]\n";
 }
 
 void net_sync_stop_dtmf(Sessions &sessions,

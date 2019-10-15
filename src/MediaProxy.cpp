@@ -137,7 +137,7 @@ void MediaProxy::prepare_response(
       std::cout << "[" << req->session_id() << "]Start DTMF detection from ip["
                 << req->ip_local() << "] port[" << req->port_local()
                 << "] type of dtmf[" << req->start_dtmf().type()
-                << "] payloadType[" << payloadType << "]";
+                << "] payloadType[" << payloadType << "]\n";
 
       net_async_start_dtmf_rfc2833(sessions, req, _factory, _socket);
       break;

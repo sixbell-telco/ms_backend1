@@ -4,15 +4,19 @@
 
 #include "UserData.hpp"
 
+#include <iostream>
+#include <map>
 #include <memory>
 #include <mutex>
-#include <unordered_map>
 
 class Sessions {
  public:
-  void add(std::string key) {
+  void add(std::string key, UserData *data) {
+    std::cout << "[add]1 size[" << _sessions.size() << "]\n";
     std::lock_guard<std::mutex> guard(_m);
-    _sessions.emplace(key, std::make_unique<UserData>());
+    std::cout << "[add]2\n";
+    _sessions[key] = data;
+    std::cout << "[add]3 size[" << _sessions.size() << "]\n";
   }
 
   void erase(std::string key) {
@@ -20,13 +24,13 @@ class Sessions {
     _sessions.erase(key);
   }
 
-  std::unique_ptr<UserData> &get(std::string key) {
+  UserData *get(std::string key) {
     std::lock_guard<std::mutex> guard(_m);
     return _sessions[key];
   }
 
  private:
-  std::unordered_map<std::string, std::unique_ptr<UserData>> _sessions;
+  std::map<std::string, UserData *> _sessions;
   std::mutex _m;
 };
 
