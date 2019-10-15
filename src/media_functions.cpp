@@ -157,10 +157,9 @@ int sync_start_dtmf_rfc2833(Sessions &sessions,
   std::cout << "[" << req->session_id() << "][sync_start_dtmf_rfc2833] ["
             << &sessions << "]\n";
 
-  UserData ud;
-  sessions.add(req->session_id(), &ud);
+  sessions.add(req->session_id());
   // sessions.add(req->session_id());
-  // auto &data = sessions.get(req->session_id());
+  auto &ud = sessions.get(req->session_id());
 
   const auto payloadType = 96;
 
@@ -208,16 +207,16 @@ int sync_start_dtmf_rfc2833(Sessions &sessions,
   }
   ms_ticker_attach(ticker, rtprecv);
 
-  // UserData ud;
-  ud.resourceID = req->session_id();
-  ud.socket = &socket;
-  rtp_session_signal_connect(rtp_session, "telephone-event",
-                             (RtpCallback)recv_tev_cb, &ud);
+  ud->resourceID = req->session_id();
+  ud->socket = &socket;
 
-  std::cout << "waiting for events\n";
+  rtp_session_signal_connect(rtp_session, "telephone-event",
+                             (RtpCallback)recv_tev_cb, ud.get());
+
+  std::cout << "[" << req->session_id() << "]waiting for RFC2833 events....\n";
   {
-    std::unique_lock<std::mutex> lk(ud.mx);
-    ud.cv.wait(lk, [&ud] { return ud.ready; });
+    std::unique_lock<std::mutex> lk(ud->mx);
+    ud->cv.wait(lk, [&ud] { return ud->ready; });
   }
 
   ms_ticker_detach(ticker, rtprecv);
@@ -229,35 +228,19 @@ int sync_start_dtmf_rfc2833(Sessions &sessions,
 
   if (ticker != NULL) ms_ticker_destroy(ticker);
 
-  std::cout << "done reveiving RFC2833\n";
-
   return SUCCESS;
 }
 
 void sync_stop_dtmf(Sessions &sessions,
                     const std::shared_ptr<hmp_backend::Request> &req) {
   std::cout << "[" << req->session_id() << "][sync_stop_dtmf]\n";
-  auto ud = sessions.get(req->session_id());
+  auto &ud = sessions.get(req->session_id());
 
-  std::cout << "[sync_stop_dtmd] resourceID[" << ud->resourceID << "]\n";
-
-  // GstMessage *msg = gst_message_new_eos(nullptr);
-
-  /*UserData userData;
-  userData.loop = &(data->loop);
-  userData.socket = nullptr;
-  userData.bargein = false;
-  userData.sessionID = req->session_id();
-
-  net_bus_call(nullptr, msg, &userData);*/
   {
     std::unique_lock<std::mutex> lk(ud->mx);
     ud->ready = true;
     ud->cv.notify_one();
   }
-
-  std::cout << "[sync_stop_dtmd] Stop DTMF done!!! resourceID["
-            << ud->resourceID << "]\n";
 }
 
 void net_sync_stop_dtmf(Sessions &sessions,
