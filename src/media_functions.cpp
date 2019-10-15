@@ -156,8 +156,6 @@ int sync_start_dtmf_rfc2833(Sessions &sessions,
                             MSFactory *factory,
                             boost::asio::ip::tcp::socket &socket) {
   std::cout << "[" << req->session_id() << "][sync_start_dtmf_rfc2833]\n";
-  std::cout << "[" << req->session_id() << "][sync_start_dtmf_rfc2833] ["
-            << &sessions << "]\n";
 
   sessions.add(req->session_id());
   // sessions.add(req->session_id());
