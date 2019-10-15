@@ -2,10 +2,9 @@ cmake_minimum_required (VERSION 2.8.12)
 project (ms_play)
 
 set(CMAKE_CXX_STANDARD "14")
-set(CMAKE_CXX_FLAGS "-Wall -g -ggdb")
 
 # to be able to use perf for profiling 
-set(CMAKE_CXX_FLAGS "-fno-omit-frame-pointer")
+set(CMAKE_CXX_FLAGS "-fno-omit-frame-pointer -Wall -g -ggdb")
 
 find_program( PROTOC protoc )
 if( "${PROTOC}" STREQUAL "PROTOC-NOTFOUND" )
