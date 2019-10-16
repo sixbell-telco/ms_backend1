@@ -18,19 +18,22 @@ void async_bargein_rfc2833(Sessions &sessions,
     std::condition_variable cv;
     std::mutex mx;
     bool ready = false;
-    UserData dataS;
+    UserData dataS, ud;
     dataS.resourceID = req->session_id();
+    ud.resourceID = req->session_id();
     dataS.bargeinDigit = -1;
+    ud.bargeinDigit = -1;
     dataS.bargein = true;
+    ud.bargein = true;
 
-    std::thread playWorker([req, factory, &cv, &mx, &ready, &dataS]() {
-      sync_play_bargein(req, factory, cv, mx, ready, dataS);
+    std::thread playWorker([req, factory, &cv, &mx, &ready, &dataS, &ud]() {
+      sync_play_bargein(req, factory, cv, mx, ready, dataS, ud);
     });
 
     std::thread dtmfWorker(
-        [&sessions, req, factory, &socket, &cv, &mx, &ready, &dataS]() {
+        [&sessions, req, factory, &socket, &cv, &mx, &ready, &dataS, &ud]() {
           sync_start_dtmf_bargein_rfc2833(sessions, req, factory, socket, cv,
-                                          mx, ready, dataS);
+                                          mx, ready, dataS, ud);
         });
 
     std::cout << "[" << req->session_id() << "]waiting for workers...\n";
@@ -38,11 +41,11 @@ void async_bargein_rfc2833(Sessions &sessions,
     playWorker.join();
 
     std::cout << "[" << req->session_id() << "]play done!!!!["
-              << /*dataS.secondaryLoop*/ 0 << "]";
+              << /*dataS.secondaryLoop*/ 0 << "]\n";
 
     dtmfWorker.join();
 
-    std::cout << "[" << req->session_id() << "]dtmf done!!!!";
+    std::cout << "[" << req->session_id() << "]dtmf done!!!!\n";
 
     std::shared_ptr<hmp_backend::Response> resp(new hmp_backend::Response);
     auto playDone = new (hmp_backend::Response_PlayDone);
@@ -63,7 +66,8 @@ void async_bargein_rfc2833(Sessions &sessions,
 
 int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
                       MSFactory *factory, std::condition_variable &cv,
-                      std::mutex &mx, bool &ready, UserData &dataS) {
+                      std::mutex &mx, bool &ready, UserData &dataS,
+                      UserData &ud) {
   std::cout << "[" << req->session_id() << "] [sync_play_bargein]\n";
   RtpProfile rtp_profile;
 
@@ -142,17 +146,6 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
   ms_filter_call_method(fplayer, MS_FILTER_GET_SAMPLE_RATE, &val);
   std::cout << "sample rate[" << val << "]\n";
 
-  {
-    std::unique_lock<std::mutex> lk(mx);
-
-    std::cout << "[" << req->session_id() << "]sending data to play ...\n";
-
-    // dataS.secondaryLoop = &loop;
-    ready = true;
-  }
-
-  cv.notify_one();
-
   MSTicker *ticker = ms_ticker_new();
   if (ticker == NULL) {
     printf("[ERROR] not able to create a ticker\n");
@@ -160,7 +153,7 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
   }
   ms_ticker_attach(ticker, fplayer);
 
-  UserData ud;
+  // UserData ud;
   ud.bargein = true;
   ms_filter_add_notify_callback(fplayer, (MSFilterNotifyFunc)callback, &ud,
                                 TRUE);
@@ -193,12 +186,13 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
 int sync_start_dtmf_bargein_rfc2833(
     Sessions &sessions, const std::shared_ptr<hmp_backend::Request> &req,
     MSFactory *factory, boost::asio::ip::tcp::socket &socket,
-    std::condition_variable &cv, std::mutex &mx, bool &ready, UserData &dataS) {
+    std::condition_variable &cv, std::mutex &mx, bool &ready, UserData &dataS,
+    UserData &ud) {
   std::cout << "[" << req->session_id()
             << "] [sync_start_dtmf_bargein_rfc2833]\n";
-  sessions.add(req->session_id());
   // sessions.add(req->session_id());
-  auto &ud = sessions.get(req->session_id());
+  // sessions.add(req->session_id());
+  // auto &ud = sessions.get(req->session_id());
 
   const auto payloadType = 96;
 
@@ -246,25 +240,20 @@ int sync_start_dtmf_bargein_rfc2833(
   }
   ms_ticker_attach(ticker, rtprecv);
 
-  ud->resourceID = req->session_id();
-  ud->socket = &socket;
+  ud.resourceID = req->session_id();
+  ud.socket = &socket;
 
-  std::cout << "[" << req->session_id() << "]waiting play starting....\n";
-  {
-    std::unique_lock<std::mutex> lk(mx);
-    cv.wait(lk, [&ready] { return ready; });
-  }
-  std::cout << "[" << req->session_id()
-            << "]waiting for play starting done!!!\n";
-
-  ud->bargein = true;
+  ud.bargein = true;
   rtp_session_signal_connect(rtp_session, "telephone-event",
-                             (RtpCallback)recv_tev_cb, &ud);
+                             (RtpCallback)recv_tev_cb1, &ud);
 
-  /*{
-    std::unique_lock<std::mutex> lk(ud->mx);
-    ud->cv.wait(lk, [&ud] { return ud->ready; });
+  std::cout << "waiting for bargein event\n";
+  {
+    std::unique_lock<std::mutex> lk(ud.mx);
+    ud.cv.wait(lk, [&ud] { return ud.ready; });
   }
+  std::cout
+      << "waiting for bargein event done, destroying rfc2833 infrastructure\n";
 
   ms_ticker_detach(ticker, rtprecv);
   ms_filter_unlink(rtprecv, 0, voidsink, 0);
@@ -273,7 +262,7 @@ int sync_start_dtmf_bargein_rfc2833(
   if (rtprecv != NULL) ms_filter_destroy(rtprecv);
   if (voidsink != NULL) ms_filter_destroy(voidsink);
 
-  if (ticker != NULL) ms_ticker_destroy(ticker);*/
+  if (ticker != NULL) ms_ticker_destroy(ticker);
 
   return 0;
 }

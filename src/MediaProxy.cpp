@@ -37,10 +37,10 @@ void MediaProxy::handle_read_header_done(const boost::system::error_code &error,
   } else if (error.value() == boost::asio::error::eof) {
     std::cout
         << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-        << "end of file found, socket/connection was closed by the client";
+        << "end of file found, socket/connection was closed by the client\n";
   } else {
     std::cerr << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-              << "reading header[" << error.message() << "]";
+              << "reading header[" << error.message() << "]\n";
   }
 }
 
