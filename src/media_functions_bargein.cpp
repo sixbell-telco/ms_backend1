@@ -174,33 +174,33 @@ int sync_start_dtmf_bargein_rfc2833(
   std::cout << "[" << req->session_id()
             << "] [sync_start_dtmf_bargein_rfc2833]\n";
 
-  const auto payloadType = 96;
+  const auto payloadType{96};
 
-  auto rtp_profile = new RtpProfile();
+  auto rtp_profile{new RtpProfile()};
   rtp_profile_set_payload(rtp_profile, payloadType,
                           &payload_type_telephone_event);
 
-  auto rtprecv = ms_factory_create_filter(factory, MS_RTP_RECV_ID);
+  auto rtprecv{ms_factory_create_filter(factory, MS_RTP_RECV_ID)};
   if (rtprecv == NULL) {
     std::cerr << "[ERROR] not able to get a rtprecv\n";
     return -1;
   }
 
-  auto voidsink = ms_factory_create_filter(factory, MS_VOID_SINK_ID);
+  auto voidsink{ms_factory_create_filter(factory, MS_VOID_SINK_ID)};
   if (voidsink == NULL) {
     std::cerr << "[ERROR] not able to get a void filter\n";
     return -1;
   }
 
   /*create RPT session with oRTP */
-  auto rtp_session = rtp_session_new(RTP_SESSION_RECVONLY);
+  auto rtp_session{rtp_session_new(RTP_SESSION_RECVONLY)};
   if (rtp_session == NULL) {
     std::cerr << "[ERROR] not able to get a rtp session\n";
     return -1;
   }
 
-  auto rtpPort = 6004;
-  auto rtpIP = "0.0.0.0";
+  auto rtpPort{6004};
+  auto rtpIP{"0.0.0.0"};
 
   rtp_session_set_local_addr(rtp_session, rtpIP, rtpPort, -1);
   rtp_session_set_recv_payload_type(rtp_session, req->payload_type());
@@ -213,7 +213,7 @@ int sync_start_dtmf_bargein_rfc2833(
 
   ms_filter_link(rtprecv, 0, voidsink, 0);
 
-  auto ticker = ms_ticker_new();
+  auto ticker{ms_ticker_new()};
   if (ticker == NULL) {
     printf("[ERROR] not able to create a ticker\n");
     return -1;
