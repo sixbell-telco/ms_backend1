@@ -18,22 +18,19 @@ void async_bargein_rfc2833(Sessions &sessions,
     std::condition_variable cv;
     std::mutex mx;
     bool ready = false;
-    UserData dataS, ud;
-    dataS.resourceID = req->session_id();
+    UserData ud;
     ud.resourceID = req->session_id();
-    dataS.bargeinDigit = -1;
     ud.bargeinDigit = -1;
-    dataS.bargein = true;
     ud.bargein = true;
 
-    std::thread playWorker([req, factory, &cv, &mx, &ready, &dataS, &ud]() {
-      sync_play_bargein(req, factory, cv, mx, ready, dataS, ud);
+    std::thread playWorker([req, factory, &cv, &mx, &ready, &ud]() {
+      sync_play_bargein(req, factory, cv, mx, ready, ud);
     });
 
     std::thread dtmfWorker(
-        [&sessions, req, factory, &socket, &cv, &mx, &ready, &dataS, &ud]() {
+        [&sessions, req, factory, &socket, &cv, &mx, &ready, &ud]() {
           sync_start_dtmf_bargein_rfc2833(sessions, req, factory, socket, cv,
-                                          mx, ready, dataS, ud);
+                                          mx, ready, ud);
         });
 
     std::cout << "[" << req->session_id() << "]waiting for workers...\n";
@@ -50,7 +47,7 @@ void async_bargein_rfc2833(Sessions &sessions,
     std::shared_ptr<hmp_backend::Response> resp(new hmp_backend::Response);
     auto playDone = new (hmp_backend::Response_PlayDone);
 
-    playDone->set_bargein_digit(dataS.bargeinDigit);
+    playDone->set_bargein_digit(ud.bargeinDigit);
     resp->set_allocated_play_done(playDone);
     resp->set_type(
         hmp_backend::Response_ResponseType::Response_ResponseType_PLAY_DONE);
@@ -66,8 +63,7 @@ void async_bargein_rfc2833(Sessions &sessions,
 
 int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
                       MSFactory *factory, std::condition_variable &cv,
-                      std::mutex &mx, bool &ready, UserData &dataS,
-                      UserData &ud) {
+                      std::mutex &mx, bool &ready, UserData &ud) {
   std::cout << "[" << req->session_id() << "] [sync_play_bargein]\n";
   RtpProfile rtp_profile;
 
@@ -186,13 +182,9 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
 int sync_start_dtmf_bargein_rfc2833(
     Sessions &sessions, const std::shared_ptr<hmp_backend::Request> &req,
     MSFactory *factory, boost::asio::ip::tcp::socket &socket,
-    std::condition_variable &cv, std::mutex &mx, bool &ready, UserData &dataS,
-    UserData &ud) {
+    std::condition_variable &cv, std::mutex &mx, bool &ready, UserData &ud) {
   std::cout << "[" << req->session_id()
             << "] [sync_start_dtmf_bargein_rfc2833]\n";
-  // sessions.add(req->session_id());
-  // sessions.add(req->session_id());
-  // auto &ud = sessions.get(req->session_id());
 
   const auto payloadType = 96;
 
