@@ -10,8 +10,8 @@
 
 #include <memory>
 
-static int dtmf_tab[16] = {'0', '1', '2', '3', '4', '5', '6', '7',
-                           '8', '9', '*', '#', 'A', 'B', 'C', 'D'};
+static const int dtmf_tab[16] = {'0', '1', '2', '3', '4', '5', '6', '7',
+                                 '8', '9', '*', '#', 'A', 'B', 'C', 'D'};
 
 void collect_cb(RtpSession *session, unsigned long type, void *userData,
                 unsigned long dummy) {
