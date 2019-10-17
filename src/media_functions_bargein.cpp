@@ -135,13 +135,13 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
 
   auto ticker{ms_ticker_new()};
   if (ticker == nullptr) {
-    printf("[ERROR] not able to create a ticker\n");
+    std::cerr << "[ERROR] not able to create a ticker\n";
     return -1;
   }
   ms_ticker_attach(ticker, fplayer);
 
-  ms_filter_add_notify_callback(fplayer, (MSFilterNotifyFunc)callback, &bs,
-                                TRUE);
+  ms_filter_add_notify_callback(
+      fplayer, static_cast<MSFilterNotifyFunc>(callback), &bs, TRUE);
 
   std::cout << "[" << req->session_id()
             << "] blocked waiting for end of play\n";
@@ -158,12 +158,21 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
   ms_filter_unlink(fplayer, 0, encoder, 0);
   ms_filter_unlink(encoder, 0, rtpsend, 0);
 
-  if (rtp_session != nullptr) rtp_session_destroy(rtp_session);
-  if (fplayer != nullptr) ms_filter_destroy(fplayer);
-  if (encoder != nullptr) ms_filter_destroy(encoder);
-  if (rtpsend != nullptr) ms_filter_destroy(rtpsend);
-
-  if (ticker != nullptr) ms_ticker_destroy(ticker);
+  if (rtp_session != nullptr) {
+    rtp_session_destroy(rtp_session);
+  }
+  if (fplayer != nullptr) {
+    ms_filter_destroy(fplayer);
+  }
+  if (encoder != nullptr) {
+    ms_filter_destroy(encoder);
+  }
+  if (rtpsend != nullptr) {
+    ms_filter_destroy(rtpsend);
+  }
+  if (ticker != nullptr) {
+    ms_ticker_destroy(ticker);
+  }
 
   return 0;
 }
@@ -215,13 +224,13 @@ int sync_start_dtmf_bargein_rfc2833(
 
   auto ticker{ms_ticker_new()};
   if (ticker == nullptr) {
-    printf("[ERROR] not able to create a ticker\n");
+    std::cerr << "[ERROR] not able to create a ticker\n";
     return -1;
   }
   ms_ticker_attach(ticker, rtprecv);
 
   rtp_session_signal_connect(rtp_session, "telephone-event",
-                             (RtpCallback)bargein_cb, &bs);
+                             reinterpret_cast<RtpCallback>(bargein_cb), &bs);
 
   std::cout << "waiting for bargein event\n";
   {
@@ -234,10 +243,18 @@ int sync_start_dtmf_bargein_rfc2833(
   ms_ticker_detach(ticker, rtprecv);
   ms_filter_unlink(rtprecv, 0, voidsink, 0);
 
-  if (rtp_session != nullptr) rtp_session_destroy(rtp_session);
-  if (rtprecv != nullptr) ms_filter_destroy(rtprecv);
-  if (voidsink != nullptr) ms_filter_destroy(voidsink);
-  if (ticker != nullptr) ms_ticker_destroy(ticker);
+  if (rtp_session != nullptr) {
+    rtp_session_destroy(rtp_session);
+  }
+  if (rtprecv != nullptr) {
+    ms_filter_destroy(rtprecv);
+  }
+  if (voidsink != nullptr) {
+    ms_filter_destroy(voidsink);
+  }
+  if (ticker != nullptr) {
+    ms_ticker_destroy(ticker);
+  }
 
   return 0;
 }
