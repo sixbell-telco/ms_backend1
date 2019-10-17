@@ -79,7 +79,7 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
     }
   }
 
-  PayloadType *pt = rtp_profile_get_payload(&rtp_profile, req->payload_type());
+  auto pt{rtp_profile_get_payload(&rtp_profile, req->payload_type())};
   if (pt == NULL) {
     std::cerr << "[ERROR] undefined payload type\n";
     return -1;
@@ -87,26 +87,26 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
 
   std::cout << "clock rate[" << pt->clock_rate << "]\n";
 
-  auto fplayer = ms_factory_create_filter(factory, MS_FILE_PLAYER_ID);
+  auto fplayer{ms_factory_create_filter(factory, MS_FILE_PLAYER_ID)};
   if (fplayer == NULL) {
     std::cerr << "[ERROR] not able to get a file player\n";
     return -1;
   }
 
-  auto encoder = ms_factory_create_encoder(factory, pt->mime_type);
+  auto encoder{ms_factory_create_encoder(factory, pt->mime_type)};
   if (encoder == NULL) {
     std::cerr << "[ERROR] not able to get an encoder\n";
     return -1;
   }
 
-  auto rtpsend = ms_factory_create_filter(factory, MS_RTP_SEND_ID);
+  auto rtpsend{ms_factory_create_filter(factory, MS_RTP_SEND_ID)};
   if (rtpsend == NULL) {
     std::cerr << "[ERROR] not able to get a rtpsend\n";
     return -1;
   }
 
   /*create RPT session with oRTP */
-  auto rtp_session = rtp_session_new(RTP_SESSION_SENDONLY);
+  auto rtp_session{rtp_session_new(RTP_SESSION_SENDONLY)};
   if (rtp_session == NULL) {
     std::cerr << "[ERROR] not able to get a rtp session\n";
     return -1;
@@ -118,7 +118,7 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
 
   ms_filter_call_method(rtpsend, MS_RTP_SEND_SET_SESSION, rtp_session);
 
-  int sr = 8000;
+  auto sr{8000};
 
   std::string wavfile = req->play().file();
   ms_filter_call_method(fplayer, MS_FILE_PLAYER_OPEN, (void *)wavfile.c_str());
@@ -129,7 +129,7 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
   ms_filter_link(fplayer, 0, encoder, 0);
   ms_filter_link(encoder, 0, rtpsend, 0);
 
-  int val = 0;
+  auto val{0};
   ms_filter_call_method(fplayer, MS_FILTER_GET_SAMPLE_RATE, &val);
   std::cout << "sample rate[" << val << "]\n";
 
