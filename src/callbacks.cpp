@@ -15,8 +15,7 @@ static int dtmf_tab[16] = {'0', '1', '2', '3', '4', '5', '6', '7',
 
 void collect_cb(RtpSession *session, unsigned long type, void *userData,
                 unsigned long dummy) {
-  std::shared_ptr<UserData> *pud =
-      static_cast<std::shared_ptr<UserData> *>(userData);
+  auto pud = static_cast<std::shared_ptr<UserData> *>(userData);
   std::cout << "[" << (*pud)->resourceID << "]Receiving telephony event["
             << type << "] userData[" << userData << "] session[" << session
             << "]\n";
@@ -42,13 +41,16 @@ void collect_cb(RtpSession *session, unsigned long type, void *userData,
 
 void bargein_cb(RtpSession *session, unsigned long type, void *userData,
                 unsigned long dummy) {
-  UserData *ud = static_cast<UserData *>(userData);
+  auto ud = static_cast<UserData *>(userData);
   std::cout << "[" << ud->resourceID << "]Receiving telephony event[" << type
             << "] userData[" << userData << "] session[" << session << "]\n";
   if (type < 16) {
     std::cout << "[" << ud->resourceID << "] This is dtmf [" << dtmf_tab[type]
               << "]\n";
+
+    ud->bargeinDigit = dtmf_tab[type];
   }
+
   std::shared_ptr<hmp_backend::Response> resp(new hmp_backend::Response);
   auto notify = new (hmp_backend::Response_NotifyDtmf);
 
@@ -64,7 +66,7 @@ void bargein_cb(RtpSession *session, unsigned long type, void *userData,
 }
 
 void callback(void *ud, MSFilter *f, unsigned int event, void *eventdata) {
-  UserData *userData = static_cast<UserData *>(ud);
+  auto userData = static_cast<UserData *>(ud);
 
   switch (event) {
     case MS_FILE_PLAYER_EOF: {
