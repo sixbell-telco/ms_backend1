@@ -23,11 +23,9 @@ void async_bargein_rfc2833(Sessions &sessions,
     bs.resourceID = req->session_id();
     bs.bargeinDigit = -1;
     bs.bargein = true;
-    // bs.socket = &socket;
 
-    std::thread playWorker([req, factory, &cv, &mx, &ready, &bs]() {
-      sync_play_bargein(req, factory, cv, mx, ready, bs);
-    });
+    std::thread playWorker(
+        [req, factory, &bs]() { sync_play_bargein(req, factory, bs); });
 
     std::thread dtmfWorker(
         [&sessions, req, factory, &socket, &cv, &mx, &ready, &bs]() {
@@ -64,8 +62,7 @@ void async_bargein_rfc2833(Sessions &sessions,
 }
 
 int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
-                      MSFactory *factory, std::condition_variable &cv,
-                      std::mutex &mx, bool &ready, BargeinSession &bs) {
+                      MSFactory *factory, BargeinSession &bs) {
   std::cout << "[" << req->session_id() << "] [sync_play_bargein]\n";
   RtpProfile rtp_profile;
 
