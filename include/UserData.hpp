@@ -22,6 +22,7 @@ struct BargeinSession {
   std::string resourceID;
   bool ready{false};
   int bargeinDigit{-1};
+  int bargeinMask{-1};
 };
 
 #endif  //__USERDATA_QIFJQOWEIJFQOWIEFJ__

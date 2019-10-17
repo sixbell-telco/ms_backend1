@@ -18,6 +18,7 @@ void async_bargein_rfc2833(Sessions &sessions,
   std::thread th([&sessions, req, factory, &socket]() {
     BargeinSession bs;
     bs.resourceID = req->session_id();
+    bs.bargeinMask = req->play().bargein_mask();
 
     std::thread playWorker(
         [req, factory, &bs]() { sync_play_bargein(req, factory, bs); });

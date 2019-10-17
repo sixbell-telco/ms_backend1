@@ -56,17 +56,24 @@ void bargein_rtp_cb(RtpSession *session, unsigned long type, void *userData,
   std::cout << "[" << bs->resourceID << "]Receiving telephony event[" << type
             << "] userData[" << userData << "] session[" << session << "]\n";
   if (type < 16) {
-    std::cout << "[" << bs->resourceID << "] This is dtmf [" << dtmf_tab[type]
-              << "]\n";
-
     bs->bargeinDigit = dtmf_tab[type];
-  }
 
-  std::cout << "[recv_tev_cb] bargein, stop playing!!!!!!!!!!\n";
-  {
-    std::unique_lock<std::mutex> lk(bs->mx);
-    bs->ready = true;
-    bs->cv.notify_all();
+    auto digit = from_digit_to_bitmask(type);
+    std::cout << "[" << bs->resourceID << "]  digit [" << digit << "] type["
+              << type << "]\n";
+    auto should = should_stop_play(bs->bargeinMask, digit);
+
+    std::cout << "[" << bs->resourceID << "] This is dtmf [" << dtmf_tab[type]
+              << "] should[" << should << "]\n";
+
+    if (should) {
+      std::cout << "[recv_tev_cb] bargein, stop playing!!!!!!!!!!\n";
+      {
+        std::unique_lock<std::mutex> lk(bs->mx);
+        bs->ready = true;
+        bs->cv.notify_all();
+      }
+    }
   }
 }
 
