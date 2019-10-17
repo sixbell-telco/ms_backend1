@@ -10,9 +10,17 @@ struct UserData {
 
   std::condition_variable cv;
   std::mutex mx;
+  std::string resourceID;
   bool ready;
   boost::asio::ip::tcp::socket *socket;
+};
+
+struct BargeinSession {
+  std::condition_variable cv;
+  std::mutex mx;
+
   std::string resourceID;
+  bool ready;
   int bargeinDigit;
   bool bargein;
 };
