@@ -30,18 +30,14 @@ void collect_cb(RtpSession *session, unsigned long type, void *userData,
   notify->set_digit(type);
   resp->set_allocated_notify_dtmf(notify);
 
-  if ((*pud)->bargein) {
-    std::cout << "[recv_tev_cb] bargein, stop playing!!!!!!!!!!n";
-  } else {
-    std::cout << "[recv_tev_cb] no bargein\n";
-    /*responding via networking*/
-    resp->set_type(
-        hmp_backend::Response_ResponseType::Response_ResponseType_NOTIFY_DTMF);
-    std::vector<uint8_t> writebuf;
-    PackedMessage<hmp_backend::Response> resp_msg(resp);
-    resp_msg.pack(writebuf);
-    boost::asio::write(*((*pud)->socket), boost::asio::buffer(writebuf));
-  }
+  std::cout << "[recv_tev_cb] no bargein\n";
+  /*responding via networking*/
+  resp->set_type(
+      hmp_backend::Response_ResponseType::Response_ResponseType_NOTIFY_DTMF);
+  std::vector<uint8_t> writebuf;
+  PackedMessage<hmp_backend::Response> resp_msg(resp);
+  resp_msg.pack(writebuf);
+  boost::asio::write(*((*pud)->socket), boost::asio::buffer(writebuf));
 }
 
 void bargein_cb(RtpSession *session, unsigned long type, void *userData,
@@ -59,22 +55,11 @@ void bargein_cb(RtpSession *session, unsigned long type, void *userData,
   notify->set_digit(type);
   resp->set_allocated_notify_dtmf(notify);
 
-  if (ud->bargein) {
-    std::cout << "[recv_tev_cb] bargein, stop playing!!!!!!!!!!\n";
-    {
-      std::unique_lock<std::mutex> lk(ud->mx);
-      ud->ready = true;
-      ud->cv.notify_all();
-    }
-  } else {
-    std::cout << "[recv_tev_cb] no bargein\n";
-    /*responding via networking*/
-    resp->set_type(
-        hmp_backend::Response_ResponseType::Response_ResponseType_NOTIFY_DTMF);
-    std::vector<uint8_t> writebuf;
-    PackedMessage<hmp_backend::Response> resp_msg(resp);
-    resp_msg.pack(writebuf);
-    boost::asio::write(*(ud->socket), boost::asio::buffer(writebuf));
+  std::cout << "[recv_tev_cb] bargein, stop playing!!!!!!!!!!\n";
+  {
+    std::unique_lock<std::mutex> lk(ud->mx);
+    ud->ready = true;
+    ud->cv.notify_all();
   }
 }
 
