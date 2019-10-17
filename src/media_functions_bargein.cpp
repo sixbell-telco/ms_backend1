@@ -18,20 +18,22 @@ void async_bargein_rfc2833(Sessions &sessions,
     std::condition_variable cv;
     std::mutex mx;
     bool ready = false;
-    UserData ud;
-    ud.resourceID = req->session_id();
-    ud.bargeinDigit = -1;
-    ud.bargein = true;
 
-    std::thread playWorker([req, factory, &cv, &mx, &ready, &ud]() {
-      sync_play_bargein(req, factory, cv, mx, ready, ud);
+    UserData bargeinSession;
+    bargeinSession.resourceID = req->session_id();
+    bargeinSession.bargeinDigit = -1;
+    bargeinSession.bargein = true;
+    bargeinSession.socket = &socket;
+
+    std::thread playWorker([req, factory, &cv, &mx, &ready, &bargeinSession]() {
+      sync_play_bargein(req, factory, cv, mx, ready, bargeinSession);
     });
 
-    std::thread dtmfWorker(
-        [&sessions, req, factory, &socket, &cv, &mx, &ready, &ud]() {
-          sync_start_dtmf_bargein_rfc2833(sessions, req, factory, socket, cv,
-                                          mx, ready, ud);
-        });
+    std::thread dtmfWorker([&sessions, req, factory, &socket, &cv, &mx, &ready,
+                            &bargeinSession]() {
+      sync_start_dtmf_bargein_rfc2833(sessions, req, factory, socket, cv, mx,
+                                      ready, bargeinSession);
+    });
 
     std::cout << "[" << req->session_id() << "]waiting for workers...\n";
 
@@ -47,7 +49,7 @@ void async_bargein_rfc2833(Sessions &sessions,
     std::shared_ptr<hmp_backend::Response> resp(new hmp_backend::Response);
     auto playDone = new (hmp_backend::Response_PlayDone);
 
-    playDone->set_bargein_digit(ud.bargeinDigit);
+    playDone->set_bargein_digit(bargeinSession.bargeinDigit);
     resp->set_allocated_play_done(playDone);
     resp->set_type(
         hmp_backend::Response_ResponseType::Response_ResponseType_PLAY_DONE);
@@ -63,7 +65,7 @@ void async_bargein_rfc2833(Sessions &sessions,
 
 int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
                       MSFactory *factory, std::condition_variable &cv,
-                      std::mutex &mx, bool &ready, UserData &ud) {
+                      std::mutex &mx, bool &ready, UserData &bargeinSession) {
   std::cout << "[" << req->session_id() << "] [sync_play_bargein]\n";
   RtpProfile rtp_profile;
 
@@ -149,16 +151,15 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
   }
   ms_ticker_attach(ticker, fplayer);
 
-  // UserData ud;
-  ud.bargein = true;
-  ms_filter_add_notify_callback(fplayer, (MSFilterNotifyFunc)callback, &ud,
-                                TRUE);
+  ms_filter_add_notify_callback(fplayer, (MSFilterNotifyFunc)callback,
+                                &bargeinSession, TRUE);
 
   std::cout << "[" << req->session_id()
             << "] blocked waiting for end of play\n";
   {
-    std::unique_lock<std::mutex> lk(ud.mx);
-    ud.cv.wait(lk, [&ud] { return ud.ready; });
+    std::unique_lock<std::mutex> lk(bargeinSession.mx);
+    bargeinSession.cv.wait(lk,
+                           [&bargeinSession] { return bargeinSession.ready; });
   }
 
   std::cout << "[" << req->session_id()
@@ -182,7 +183,8 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
 int sync_start_dtmf_bargein_rfc2833(
     Sessions &sessions, const std::shared_ptr<hmp_backend::Request> &req,
     MSFactory *factory, boost::asio::ip::tcp::socket &socket,
-    std::condition_variable &cv, std::mutex &mx, bool &ready, UserData &ud) {
+    std::condition_variable &cv, std::mutex &mx, bool &ready,
+    UserData &bargeinSession) {
   std::cout << "[" << req->session_id()
             << "] [sync_start_dtmf_bargein_rfc2833]\n";
 
@@ -232,17 +234,14 @@ int sync_start_dtmf_bargein_rfc2833(
   }
   ms_ticker_attach(ticker, rtprecv);
 
-  ud.resourceID = req->session_id();
-  ud.socket = &socket;
-
-  ud.bargein = true;
   rtp_session_signal_connect(rtp_session, "telephone-event",
-                             (RtpCallback)bargein_cb, &ud);
+                             (RtpCallback)bargein_cb, &bargeinSession);
 
   std::cout << "waiting for bargein event\n";
   {
-    std::unique_lock<std::mutex> lk(ud.mx);
-    ud.cv.wait(lk, [&ud] { return ud.ready; });
+    std::unique_lock<std::mutex> lk(bargeinSession.mx);
+    bargeinSession.cv.wait(lk,
+                           [&bargeinSession] { return bargeinSession.ready; });
   }
   std::cout
       << "waiting for bargein event done, destroying rfc2833 infrastructure\n";

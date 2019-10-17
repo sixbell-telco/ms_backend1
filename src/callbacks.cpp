@@ -41,27 +41,22 @@ void collect_cb(RtpSession *session, unsigned long type, void *userData,
 
 void bargein_cb(RtpSession *session, unsigned long type, void *userData,
                 unsigned long dummy) {
-  auto ud = static_cast<UserData *>(userData);
-  std::cout << "[" << ud->resourceID << "]Receiving telephony event[" << type
-            << "] userData[" << userData << "] session[" << session << "]\n";
+  auto bargeinSession = static_cast<UserData *>(userData);
+  std::cout << "[" << bargeinSession->resourceID
+            << "]Receiving telephony event[" << type << "] userData["
+            << userData << "] session[" << session << "]\n";
   if (type < 16) {
-    std::cout << "[" << ud->resourceID << "] This is dtmf [" << dtmf_tab[type]
-              << "]\n";
+    std::cout << "[" << bargeinSession->resourceID << "] This is dtmf ["
+              << dtmf_tab[type] << "]\n";
 
-    ud->bargeinDigit = dtmf_tab[type];
+    bargeinSession->bargeinDigit = dtmf_tab[type];
   }
-
-  std::shared_ptr<hmp_backend::Response> resp(new hmp_backend::Response);
-  auto notify = new (hmp_backend::Response_NotifyDtmf);
-
-  notify->set_digit(type);
-  resp->set_allocated_notify_dtmf(notify);
 
   std::cout << "[recv_tev_cb] bargein, stop playing!!!!!!!!!!\n";
   {
-    std::unique_lock<std::mutex> lk(ud->mx);
-    ud->ready = true;
-    ud->cv.notify_all();
+    std::unique_lock<std::mutex> lk(bargeinSession->mx);
+    bargeinSession->ready = true;
+    bargeinSession->cv.notify_all();
   }
 }
 
