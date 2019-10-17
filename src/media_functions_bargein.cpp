@@ -14,11 +14,8 @@ void async_bargein_rfc2833(Sessions &sessions,
                            MSFactory *factory,
                            boost::asio::ip::tcp::socket &socket) {
   std::cout << "[" << req->session_id() << "] [async_bargein_rfc2833]\n";
-  std::thread th([&sessions, req, factory, &socket]() {
-    std::condition_variable cv;
-    std::mutex mx;
-    bool ready = false;
 
+  std::thread th([&sessions, req, factory, &socket]() {
     BargeinSession bs;
     bs.resourceID = req->session_id();
     bs.bargeinDigit = -1;
@@ -27,11 +24,9 @@ void async_bargein_rfc2833(Sessions &sessions,
     std::thread playWorker(
         [req, factory, &bs]() { sync_play_bargein(req, factory, bs); });
 
-    std::thread dtmfWorker(
-        [&sessions, req, factory, &socket, &cv, &mx, &ready, &bs]() {
-          sync_start_dtmf_bargein_rfc2833(sessions, req, factory, socket, cv,
-                                          mx, ready, bs);
-        });
+    std::thread dtmfWorker([&sessions, req, factory, &socket, &bs]() {
+      sync_start_dtmf_bargein_rfc2833(sessions, req, factory, socket, bs);
+    });
 
     std::cout << "[" << req->session_id() << "]waiting for workers...\n";
 
@@ -179,7 +174,6 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
 int sync_start_dtmf_bargein_rfc2833(
     Sessions &sessions, const std::shared_ptr<hmp_backend::Request> &req,
     MSFactory *factory, boost::asio::ip::tcp::socket &socket,
-    std::condition_variable &cv, std::mutex &mx, bool &ready,
     BargeinSession &bs) {
   std::cout << "[" << req->session_id()
             << "] [sync_start_dtmf_bargein_rfc2833]\n";
