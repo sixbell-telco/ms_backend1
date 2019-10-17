@@ -5,6 +5,9 @@
 
 #include <ortp/rtpsession.h>
 
+bool should_stop_play(const unsigned int base, const unsigned int digit);
+int from_digit_to_bitmask(const int digit);
+
 void play_bargein_filter_cb(void *ud, MSFilter *f, unsigned int event,
                             void *eventdata);
 void play_filter_cb(void *ud, MSFilter *f, unsigned int event, void *eventdata);

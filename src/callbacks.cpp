@@ -10,6 +10,17 @@
 
 #include <memory>
 
+int from_digit_to_bitmask(const int digit) {
+  auto table =
+      std::array<int, 12>{1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048};
+
+  return table.at(digit);
+}
+
+bool should_stop_play(const unsigned int base, const unsigned int digit) {
+  return (base & digit) != 0;
+}
+
 static const int dtmf_tab[16] = {'0', '1', '2', '3', '4', '5', '6', '7',
                                  '8', '9', '*', '#', 'A', 'B', 'C', 'D'};
 
