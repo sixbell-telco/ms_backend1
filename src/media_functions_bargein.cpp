@@ -24,8 +24,8 @@ void async_bargein_rfc2833(Sessions &sessions,
     std::thread playWorker(
         [req, factory, &bs]() { sync_play_bargein(req, factory, bs); });
 
-    std::thread dtmfWorker([&sessions, req, factory, &socket, &bs]() {
-      sync_start_dtmf_bargein_rfc2833(sessions, req, factory, socket, bs);
+    std::thread dtmfWorker([&sessions, req, factory, &bs]() {
+      sync_start_dtmf_bargein_rfc2833(sessions, req, factory, bs);
     });
 
     std::cout << "[" << req->session_id() << "]waiting for workers...\n";
@@ -173,8 +173,7 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
 
 int sync_start_dtmf_bargein_rfc2833(
     Sessions &sessions, const std::shared_ptr<hmp_backend::Request> &req,
-    MSFactory *factory, boost::asio::ip::tcp::socket &socket,
-    BargeinSession &bs) {
+    MSFactory *factory, BargeinSession &bs) {
   std::cout << "[" << req->session_id()
             << "] [sync_start_dtmf_bargein_rfc2833]\n";
 

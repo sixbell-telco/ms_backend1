@@ -20,7 +20,6 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
 
 int sync_start_dtmf_bargein_rfc2833(
     Sessions &sessions, const std::shared_ptr<hmp_backend::Request> &req,
-    MSFactory *factory, boost::asio::ip::tcp::socket &socket,
-    BargeinSession &bsession);
+    MSFactory *factory, BargeinSession &bsession);
 
 #endif  //__MEDIA_FUNCTIONS_QIQWEOIFHQOWEHF__
