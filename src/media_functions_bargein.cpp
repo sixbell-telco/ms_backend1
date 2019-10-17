@@ -80,7 +80,7 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
   }
 
   auto pt{rtp_profile_get_payload(&rtp_profile, req->payload_type())};
-  if (pt == NULL) {
+  if (pt == nullptr) {
     std::cerr << "[ERROR] undefined payload type\n";
     return -1;
   }
@@ -88,26 +88,26 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
   std::cout << "clock rate[" << pt->clock_rate << "]\n";
 
   auto fplayer{ms_factory_create_filter(factory, MS_FILE_PLAYER_ID)};
-  if (fplayer == NULL) {
+  if (fplayer == nullptr) {
     std::cerr << "[ERROR] not able to get a file player\n";
     return -1;
   }
 
   auto encoder{ms_factory_create_encoder(factory, pt->mime_type)};
-  if (encoder == NULL) {
+  if (encoder == nullptr) {
     std::cerr << "[ERROR] not able to get an encoder\n";
     return -1;
   }
 
   auto rtpsend{ms_factory_create_filter(factory, MS_RTP_SEND_ID)};
-  if (rtpsend == NULL) {
+  if (rtpsend == nullptr) {
     std::cerr << "[ERROR] not able to get a rtpsend\n";
     return -1;
   }
 
   /*create RPT session with oRTP */
   auto rtp_session{rtp_session_new(RTP_SESSION_SENDONLY)};
-  if (rtp_session == NULL) {
+  if (rtp_session == nullptr) {
     std::cerr << "[ERROR] not able to get a rtp session\n";
     return -1;
   }
@@ -119,8 +119,8 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
   ms_filter_call_method(rtpsend, MS_RTP_SEND_SET_SESSION, rtp_session);
 
   auto sr{8000};
+  auto wavfile{req->play().file()};
 
-  std::string wavfile = req->play().file();
   ms_filter_call_method(fplayer, MS_FILE_PLAYER_OPEN, (void *)wavfile.c_str());
   ms_filter_call_method(encoder, MS_FILTER_SET_SAMPLE_RATE, &sr);
 
@@ -133,8 +133,8 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
   ms_filter_call_method(fplayer, MS_FILTER_GET_SAMPLE_RATE, &val);
   std::cout << "sample rate[" << val << "]\n";
 
-  auto ticker = ms_ticker_new();
-  if (ticker == NULL) {
+  auto ticker{ms_ticker_new()};
+  if (ticker == nullptr) {
     printf("[ERROR] not able to create a ticker\n");
     return -1;
   }
@@ -158,12 +158,12 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
   ms_filter_unlink(fplayer, 0, encoder, 0);
   ms_filter_unlink(encoder, 0, rtpsend, 0);
 
-  if (rtp_session != NULL) rtp_session_destroy(rtp_session);
-  if (fplayer != NULL) ms_filter_destroy(fplayer);
-  if (encoder != NULL) ms_filter_destroy(encoder);
-  if (rtpsend != NULL) ms_filter_destroy(rtpsend);
+  if (rtp_session != nullptr) rtp_session_destroy(rtp_session);
+  if (fplayer != nullptr) ms_filter_destroy(fplayer);
+  if (encoder != nullptr) ms_filter_destroy(encoder);
+  if (rtpsend != nullptr) ms_filter_destroy(rtpsend);
 
-  if (ticker != NULL) ms_ticker_destroy(ticker);
+  if (ticker != nullptr) ms_ticker_destroy(ticker);
 
   return 0;
 }
@@ -181,20 +181,20 @@ int sync_start_dtmf_bargein_rfc2833(
                           &payload_type_telephone_event);
 
   auto rtprecv{ms_factory_create_filter(factory, MS_RTP_RECV_ID)};
-  if (rtprecv == NULL) {
+  if (rtprecv == nullptr) {
     std::cerr << "[ERROR] not able to get a rtprecv\n";
     return -1;
   }
 
   auto voidsink{ms_factory_create_filter(factory, MS_VOID_SINK_ID)};
-  if (voidsink == NULL) {
+  if (voidsink == nullptr) {
     std::cerr << "[ERROR] not able to get a void filter\n";
     return -1;
   }
 
   /*create RPT session with oRTP */
   auto rtp_session{rtp_session_new(RTP_SESSION_RECVONLY)};
-  if (rtp_session == NULL) {
+  if (rtp_session == nullptr) {
     std::cerr << "[ERROR] not able to get a rtp session\n";
     return -1;
   }
@@ -214,7 +214,7 @@ int sync_start_dtmf_bargein_rfc2833(
   ms_filter_link(rtprecv, 0, voidsink, 0);
 
   auto ticker{ms_ticker_new()};
-  if (ticker == NULL) {
+  if (ticker == nullptr) {
     printf("[ERROR] not able to create a ticker\n");
     return -1;
   }
@@ -234,11 +234,10 @@ int sync_start_dtmf_bargein_rfc2833(
   ms_ticker_detach(ticker, rtprecv);
   ms_filter_unlink(rtprecv, 0, voidsink, 0);
 
-  if (rtp_session != NULL) rtp_session_destroy(rtp_session);
-  if (rtprecv != NULL) ms_filter_destroy(rtprecv);
-  if (voidsink != NULL) ms_filter_destroy(voidsink);
-
-  if (ticker != NULL) ms_ticker_destroy(ticker);
+  if (rtp_session != nullptr) rtp_session_destroy(rtp_session);
+  if (rtprecv != nullptr) ms_filter_destroy(rtprecv);
+  if (voidsink != nullptr) ms_filter_destroy(voidsink);
+  if (ticker != nullptr) ms_ticker_destroy(ticker);
 
   return 0;
 }
