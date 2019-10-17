@@ -129,8 +129,8 @@ int sync_play(const std::shared_ptr<hmp_backend::Request> &req,
   ms_ticker_attach(ticker, fplayer);
 
   UserData ud;
-  ms_filter_add_notify_callback(fplayer, (MSFilterNotifyFunc)callback, &ud,
-                                TRUE);
+  ms_filter_add_notify_callback(fplayer, (MSFilterNotifyFunc)play_filter_cb,
+                                &ud, TRUE);
   {
     std::unique_lock<std::mutex> lk(ud.mx);
     ud.cv.wait(lk, [&ud] { return ud.ready; });
@@ -211,7 +211,7 @@ int sync_start_dtmf_rfc2833(Sessions &sessions,
   ud->socket = &socket;
 
   rtp_session_signal_connect(rtp_session, "telephone-event",
-                             (RtpCallback)collect_cb, &ud);
+                             (RtpCallback)collect_rtp_cb, &ud);
 
   std::cout << "[" << req->session_id() << "]waiting for RFC2833 events....\n";
   {

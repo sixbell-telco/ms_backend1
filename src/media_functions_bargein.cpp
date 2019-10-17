@@ -141,7 +141,8 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
   ms_ticker_attach(ticker, fplayer);
 
   ms_filter_add_notify_callback(
-      fplayer, static_cast<MSFilterNotifyFunc>(callback_bargein), &bs, TRUE);
+      fplayer, static_cast<MSFilterNotifyFunc>(play_bargein_filter_cb), &bs,
+      TRUE);
 
   std::cout << "[" << req->session_id()
             << "] blocked waiting for end of play\n";
@@ -230,7 +231,8 @@ int sync_start_dtmf_bargein_rfc2833(
   ms_ticker_attach(ticker, rtprecv);
 
   rtp_session_signal_connect(rtp_session, "telephone-event",
-                             reinterpret_cast<RtpCallback>(bargein_cb), &bs);
+                             reinterpret_cast<RtpCallback>(bargein_rtp_cb),
+                             &bs);
 
   std::cout << "waiting for bargein event\n";
   {

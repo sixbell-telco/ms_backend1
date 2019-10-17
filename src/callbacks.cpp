@@ -13,8 +13,8 @@
 static const int dtmf_tab[16] = {'0', '1', '2', '3', '4', '5', '6', '7',
                                  '8', '9', '*', '#', 'A', 'B', 'C', 'D'};
 
-void collect_cb(RtpSession *session, unsigned long type, void *userData,
-                unsigned long dummy) {
+void collect_rtp_cb(RtpSession *session, unsigned long type, void *userData,
+                    unsigned long dummy) {
   auto pud{static_cast<std::shared_ptr<UserData> *>(userData)};
   std::cout << "[" << (*pud)->resourceID << "]Receiving telephony event["
             << type << "] userData[" << userData << "] session[" << session
@@ -39,8 +39,8 @@ void collect_cb(RtpSession *session, unsigned long type, void *userData,
   boost::asio::write(*((*pud)->socket), boost::asio::buffer(writebuf));
 }
 
-void bargein_cb(RtpSession *session, unsigned long type, void *userData,
-                unsigned long dummy) {
+void bargein_rtp_cb(RtpSession *session, unsigned long type, void *userData,
+                    unsigned long dummy) {
   auto bs{static_cast<BargeinSession *>(userData)};
   std::cout << "[" << bs->resourceID << "]Receiving telephony event[" << type
             << "] userData[" << userData << "] session[" << session << "]\n";
@@ -59,8 +59,8 @@ void bargein_cb(RtpSession *session, unsigned long type, void *userData,
   }
 }
 
-void callback_bargein(void *ud, MSFilter *f, unsigned int event,
-                      void *eventdata) {
+void play_bargein_filter_cb(void *ud, MSFilter *f, unsigned int event,
+                            void *eventdata) {
   auto userData{static_cast<BargeinSession *>(ud)};
 
   switch (event) {
@@ -81,7 +81,8 @@ void callback_bargein(void *ud, MSFilter *f, unsigned int event,
   }
 }
 
-void callback(void *ud, MSFilter *f, unsigned int event, void *eventdata) {
+void play_filter_cb(void *ud, MSFilter *f, unsigned int event,
+                    void *eventdata) {
   auto userData{static_cast<UserData *>(ud)};
 
   switch (event) {
