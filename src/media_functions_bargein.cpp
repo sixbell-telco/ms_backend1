@@ -141,7 +141,7 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
   ms_ticker_attach(ticker, fplayer);
 
   ms_filter_add_notify_callback(
-      fplayer, static_cast<MSFilterNotifyFunc>(callback), &bs, TRUE);
+      fplayer, static_cast<MSFilterNotifyFunc>(callback_bargein), &bs, TRUE);
 
   std::cout << "[" << req->session_id()
             << "] blocked waiting for end of play\n";

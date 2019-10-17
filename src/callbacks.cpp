@@ -59,6 +59,28 @@ void bargein_cb(RtpSession *session, unsigned long type, void *userData,
   }
 }
 
+void callback_bargein(void *ud, MSFilter *f, unsigned int event,
+                      void *eventdata) {
+  auto userData{static_cast<BargeinSession *>(ud)};
+
+  switch (event) {
+    case MS_FILE_PLAYER_EOF: {
+      std::cout << "MS_FILE_PLAYER_EOF\n";
+
+      {
+        std::unique_lock<std::mutex> lk(userData->mx);
+        userData->ready = true;
+        userData->cv.notify_all();
+      }
+
+      ms_message("EndOfFile received");
+
+      break;
+    } break;
+    default: { std::cout << "Event not recognized [" << event << "]\n"; }
+  }
+}
+
 void callback(void *ud, MSFilter *f, unsigned int event, void *eventdata) {
   auto userData{static_cast<UserData *>(ud)};
 
