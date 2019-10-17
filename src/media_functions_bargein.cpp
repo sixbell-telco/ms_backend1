@@ -18,8 +18,6 @@ void async_bargein_rfc2833(Sessions &sessions,
   std::thread th([&sessions, req, factory, &socket]() {
     BargeinSession bs;
     bs.resourceID = req->session_id();
-    bs.bargeinDigit = -1;
-    bs.bargein = true;
 
     std::thread playWorker(
         [req, factory, &bs]() { sync_play_bargein(req, factory, bs); });
@@ -32,8 +30,7 @@ void async_bargein_rfc2833(Sessions &sessions,
 
     playWorker.join();
 
-    std::cout << "[" << req->session_id() << "]play done!!!!["
-              << /*dataS.secondaryLoop*/ 0 << "]\n";
+    std::cout << "[" << req->session_id() << "]play done!!!!\n";
 
     dtmfWorker.join();
 
@@ -61,7 +58,7 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
   std::cout << "[" << req->session_id() << "] [sync_play_bargein]\n";
   RtpProfile rtp_profile;
 
-  RTPPayload p = static_cast<RTPPayload>(req->payload_type());
+  auto p{static_cast<RTPPayload>(req->payload_type())};
   switch (p) {
     case RTPPayload::G729: {
       rtp_profile_set_payload(&rtp_profile, req->payload_type(),
@@ -90,26 +87,26 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
 
   std::cout << "clock rate[" << pt->clock_rate << "]\n";
 
-  MSFilter *fplayer = ms_factory_create_filter(factory, MS_FILE_PLAYER_ID);
+  auto fplayer = ms_factory_create_filter(factory, MS_FILE_PLAYER_ID);
   if (fplayer == NULL) {
     std::cerr << "[ERROR] not able to get a file player\n";
     return -1;
   }
 
-  MSFilter *encoder = ms_factory_create_encoder(factory, pt->mime_type);
+  auto encoder = ms_factory_create_encoder(factory, pt->mime_type);
   if (encoder == NULL) {
     std::cerr << "[ERROR] not able to get an encoder\n";
     return -1;
   }
 
-  MSFilter *rtpsend = ms_factory_create_filter(factory, MS_RTP_SEND_ID);
+  auto rtpsend = ms_factory_create_filter(factory, MS_RTP_SEND_ID);
   if (rtpsend == NULL) {
     std::cerr << "[ERROR] not able to get a rtpsend\n";
     return -1;
   }
 
   /*create RPT session with oRTP */
-  RtpSession *rtp_session = rtp_session_new(RTP_SESSION_SENDONLY);
+  auto rtp_session = rtp_session_new(RTP_SESSION_SENDONLY);
   if (rtp_session == NULL) {
     std::cerr << "[ERROR] not able to get a rtp session\n";
     return -1;
@@ -136,7 +133,7 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
   ms_filter_call_method(fplayer, MS_FILTER_GET_SAMPLE_RATE, &val);
   std::cout << "sample rate[" << val << "]\n";
 
-  MSTicker *ticker = ms_ticker_new();
+  auto ticker = ms_ticker_new();
   if (ticker == NULL) {
     printf("[ERROR] not able to create a ticker\n");
     return -1;
@@ -179,24 +176,24 @@ int sync_start_dtmf_bargein_rfc2833(
 
   const auto payloadType = 96;
 
-  RtpProfile *rtp_profile = new RtpProfile();
+  auto rtp_profile = new RtpProfile();
   rtp_profile_set_payload(rtp_profile, payloadType,
                           &payload_type_telephone_event);
 
-  MSFilter *rtprecv = ms_factory_create_filter(factory, MS_RTP_RECV_ID);
+  auto rtprecv = ms_factory_create_filter(factory, MS_RTP_RECV_ID);
   if (rtprecv == NULL) {
     std::cerr << "[ERROR] not able to get a rtprecv\n";
     return -1;
   }
 
-  MSFilter *voidsink = ms_factory_create_filter(factory, MS_VOID_SINK_ID);
+  auto voidsink = ms_factory_create_filter(factory, MS_VOID_SINK_ID);
   if (voidsink == NULL) {
     std::cerr << "[ERROR] not able to get a void filter\n";
     return -1;
   }
 
   /*create RPT session with oRTP */
-  RtpSession *rtp_session = rtp_session_new(RTP_SESSION_RECVONLY);
+  auto rtp_session = rtp_session_new(RTP_SESSION_RECVONLY);
   if (rtp_session == NULL) {
     std::cerr << "[ERROR] not able to get a rtp session\n";
     return -1;
@@ -216,7 +213,7 @@ int sync_start_dtmf_bargein_rfc2833(
 
   ms_filter_link(rtprecv, 0, voidsink, 0);
 
-  MSTicker *ticker = ms_ticker_new();
+  auto ticker = ms_ticker_new();
   if (ticker == NULL) {
     printf("[ERROR] not able to create a ticker\n");
     return -1;

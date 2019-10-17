@@ -15,7 +15,7 @@ static const int dtmf_tab[16] = {'0', '1', '2', '3', '4', '5', '6', '7',
 
 void collect_cb(RtpSession *session, unsigned long type, void *userData,
                 unsigned long dummy) {
-  auto pud = static_cast<std::shared_ptr<UserData> *>(userData);
+  auto pud{static_cast<std::shared_ptr<UserData> *>(userData)};
   std::cout << "[" << (*pud)->resourceID << "]Receiving telephony event["
             << type << "] userData[" << userData << "] session[" << session
             << "]\n";
@@ -41,7 +41,7 @@ void collect_cb(RtpSession *session, unsigned long type, void *userData,
 
 void bargein_cb(RtpSession *session, unsigned long type, void *userData,
                 unsigned long dummy) {
-  auto bs = static_cast<BargeinSession *>(userData);
+  auto bs{static_cast<BargeinSession *>(userData)};
   std::cout << "[" << bs->resourceID << "]Receiving telephony event[" << type
             << "] userData[" << userData << "] session[" << session << "]\n";
   if (type < 16) {
@@ -60,7 +60,7 @@ void bargein_cb(RtpSession *session, unsigned long type, void *userData,
 }
 
 void callback(void *ud, MSFilter *f, unsigned int event, void *eventdata) {
-  auto userData = static_cast<UserData *>(ud);
+  auto userData{static_cast<UserData *>(ud)};
 
   switch (event) {
     case MS_FILE_PLAYER_EOF: {

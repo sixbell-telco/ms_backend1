@@ -11,7 +11,7 @@ struct UserData {
   std::condition_variable cv;
   std::mutex mx;
   std::string resourceID;
-  bool ready;
+  bool ready{false};
   boost::asio::ip::tcp::socket *socket;
 };
 
@@ -20,9 +20,8 @@ struct BargeinSession {
   std::mutex mx;
 
   std::string resourceID;
-  bool ready;
-  int bargeinDigit;
-  bool bargein;
+  bool ready{false};
+  int bargeinDigit{-1};
 };
 
 #endif  //__USERDATA_QIFJQOWEIJFQOWIEFJ__
