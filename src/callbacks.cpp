@@ -13,8 +13,8 @@
 static int dtmf_tab[16] = {'0', '1', '2', '3', '4', '5', '6', '7',
                            '8', '9', '*', '#', 'A', 'B', 'C', 'D'};
 
-void recv_tev_cb(RtpSession *session, unsigned long type, void *userData,
-                 unsigned long dummy) {
+void collect_cb(RtpSession *session, unsigned long type, void *userData,
+                unsigned long dummy) {
   std::shared_ptr<UserData> *pud =
       static_cast<std::shared_ptr<UserData> *>(userData);
   std::cout << "[" << (*pud)->resourceID << "]Receiving telephony event["
@@ -44,8 +44,8 @@ void recv_tev_cb(RtpSession *session, unsigned long type, void *userData,
   }
 }
 
-void recv_tev_cb1(RtpSession *session, unsigned long type, void *userData,
-                  unsigned long dummy) {
+void bargein_cb(RtpSession *session, unsigned long type, void *userData,
+                unsigned long dummy) {
   UserData *ud = static_cast<UserData *>(userData);
   std::cout << "[" << ud->resourceID << "]Receiving telephony event[" << type
             << "] userData[" << userData << "] session[" << session << "]\n";

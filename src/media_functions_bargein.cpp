@@ -245,7 +245,7 @@ int sync_start_dtmf_bargein_rfc2833(
 
   ud.bargein = true;
   rtp_session_signal_connect(rtp_session, "telephone-event",
-                             (RtpCallback)recv_tev_cb1, &ud);
+                             (RtpCallback)bargein_cb, &ud);
 
   std::cout << "waiting for bargein event\n";
   {

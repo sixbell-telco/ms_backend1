@@ -211,7 +211,7 @@ int sync_start_dtmf_rfc2833(Sessions &sessions,
   ud->socket = &socket;
 
   rtp_session_signal_connect(rtp_session, "telephone-event",
-                             (RtpCallback)recv_tev_cb, &ud);
+                             (RtpCallback)collect_cb, &ud);
 
   std::cout << "[" << req->session_id() << "]waiting for RFC2833 events....\n";
   {
