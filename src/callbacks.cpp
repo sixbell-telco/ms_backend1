@@ -60,7 +60,7 @@ void bargein_rtp_cb(RtpSession *session, unsigned long type, void *userData,
 
     auto digit = from_digit_to_bitmask(type);
     std::cout << "[" << bs->resourceID << "]  digit [" << digit << "] type["
-              << type << "]\n";
+              << type << "] mask[" << bs->bargeinMask << "]\n";
     auto should = should_stop_play(bs->bargeinMask, digit);
 
     std::cout << "[" << bs->resourceID << "] This is dtmf [" << dtmf_tab[type]

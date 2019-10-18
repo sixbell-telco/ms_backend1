@@ -78,6 +78,12 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
                               &payload_type_pcmu8000);
       break;
     }
+
+    case RTPPayload::RFC2833: {
+      std::cerr
+          << "RFC2833 type of paylod not compatible with play operation\n";
+      break;
+    }
   }
 
   auto pt{rtp_profile_get_payload(&rtp_profile, req->payload_type())};

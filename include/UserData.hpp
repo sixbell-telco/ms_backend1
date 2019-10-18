@@ -5,21 +5,19 @@
 #include <condition_variable>
 
 struct UserData {
-  UserData() { ready = false; }
-  ~UserData() { ready = false; }
-
   std::condition_variable cv;
   std::mutex mx;
-  std::string resourceID;
+
+  std::string resourceID{"-1"};
   bool ready{false};
-  boost::asio::ip::tcp::socket *socket;
+  boost::asio::ip::tcp::socket *socket{nullptr};
 };
 
 struct BargeinSession {
   std::condition_variable cv;
   std::mutex mx;
 
-  std::string resourceID;
+  std::string resourceID{"-1"};
   bool ready{false};
   int bargeinDigit{-1};
   int bargeinMask{-1};
