@@ -173,7 +173,6 @@ int sync_start_dtmf_rfc2833(Sessions &sessions,
   std::cout << "[" << req->session_id() << "][sync_start_dtmf_rfc2833]\n";
 
   sessions.add(req->session_id());
-  // sessions.add(req->session_id());
   auto &ud = sessions.get(req->session_id());
 
   const auto payloadType{static_cast<int>(RTPPayload::RFC2833)};
@@ -201,10 +200,10 @@ int sync_start_dtmf_rfc2833(Sessions &sessions,
     return FAIL;
   }
 
-  auto rtpPort{6004};
-  auto rtpIP{"0.0.0.0"};
+  auto rtpPort{req->port_local()};
+  auto rtpIP{req->ip_local()};
 
-  rtp_session_set_local_addr(rtp_session, rtpIP, rtpPort, -1);
+  rtp_session_set_local_addr(rtp_session, rtpIP.c_str(), rtpPort, -1);
   rtp_session_set_recv_payload_type(rtp_session, req->payload_type());
   rtp_session_set_profile(rtp_session, rtp_profile);
   rtp_session_set_payload_type(rtp_session, payloadType);
