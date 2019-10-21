@@ -191,8 +191,8 @@ int sync_start_dtmf_bargein_rfc2833(
     Sessions &sessions, const std::shared_ptr<hmp_backend::Request> &req,
     MSFactory *factory, BargeinSession &bs) {
   std::cout << "[" << req->session_id()
-            << "] [sync_start_dtmf_bargein_rfc2833] reveiving rfc2833 on port["
-            << req->port_local() << "]\n";
+            << "] [sync_start_dtmf_bargein_rfc2833] reveiving rfc2833 on ip["
+            << req->ip_local() << "] port[" << req->port_local() << "]\n";
 
   const auto payloadType{96};
 
@@ -221,9 +221,9 @@ int sync_start_dtmf_bargein_rfc2833(
 
   /*this hast to be dynamic from the request bargein play*/
   auto rtpPort{req->port_local()};
-  auto rtpIP{"0.0.0.0"};
+  auto rtpIP{req->ip_local()};
 
-  rtp_session_set_local_addr(rtp_session, rtpIP, rtpPort, -1);
+  rtp_session_set_local_addr(rtp_session, rtpIP.c_str(), rtpPort, -1);
   rtp_session_set_recv_payload_type(rtp_session, req->payload_type());
   rtp_session_set_profile(rtp_session, rtp_profile);
   rtp_session_set_payload_type(rtp_session, payloadType);
