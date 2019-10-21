@@ -30,7 +30,9 @@ link_directories("/home/christian/Sixbell/linphone/linphone-desktop/OUTPUT/deskt
 add_executable(ms_play 
   src/main.cpp
   src/media_functions.cpp
+  src/media_functions_bargein.cpp
   src/MediaProxy.cpp
+  src/callbacks.cpp
   hmp_backend.pb.cc
   )
 

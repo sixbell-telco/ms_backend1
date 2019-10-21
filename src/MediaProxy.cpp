@@ -1,6 +1,7 @@
 
 
 #include "MediaProxy.hpp"
+#include "media_functions_bargein.hpp"
 
 #include <boost/log/trivial.hpp>
 
@@ -36,10 +37,10 @@ void MediaProxy::handle_read_header_done(const boost::system::error_code &error,
   } else if (error.value() == boost::asio::error::eof) {
     std::cout
         << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-        << "end of file found, socket/connection was closed by the client";
+        << "end of file found, socket/connection was closed by the client\n";
   } else {
     std::cerr << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-              << "reading header[" << error.message() << "]";
+              << "reading header[" << error.message() << "]\n";
   }
 }
 
@@ -107,12 +108,35 @@ void MediaProxy::prepare_response(
       if (ifile && (fileSize(req->play().file()) > 0)) {
         int32_t portRemote = req->port_remote();
 
-        std::cout << "[" << req->session_id() << "]start Playing to ip["
-                  << req->ip_remote() << "] port[" << portRemote
-                  << "] from file[" << req->play().file() << "] payload["
-                  << req->payload_type() << "]\n";
+        if (req->play().bargein()) {
+          if (req->play().dtmf_type() == hmp_backend::Request_DTMFType_INBAND) {
+            std::cout << "[" << req->session_id()
+                      << "] inband bargein not implemented\n";
+          } else if (req->play().dtmf_type() ==
+                     hmp_backend::Request_DTMFType_RFC2833) {
+            const int payloadType = req->payload_type();
 
-        net_async_play(req, _factory, _socket);
+            std::cout << "[" << req->session_id()
+                      << "]barge in true! dtmf rfc2833, listening dtmf on ip["
+                      << req->ip_local() << "] port[" << req->port_local()
+                      << "] bargeinmask[" << req->play().bargein_mask()
+                      << "] playing on port[" << req->port_remote()
+                      << "] payloadType[" << payloadType << "]\n";
+
+            async_bargein_rfc2833(sessions, req, _factory, _socket);
+          } else {
+            std::cout << "[" << req->session_id()
+                      << "]bargein true! DTMF not known!\n";
+          }
+        } else {
+          std::cout << "[" << req->session_id() << "]start Playing to ip["
+                    << req->ip_remote() << "] port[" << portRemote
+                    << "] from file[" << req->play().file() << "] payload["
+                    << req->payload_type() << "] bargein["
+                    << req->play().bargein() << "]\n";
+
+          net_async_play(req, _factory, _socket);
+        }
 
       } else {
         std::cout << "[" << static_cast<const char *>(__FUNCTION__) << "]"
