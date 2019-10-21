@@ -120,10 +120,10 @@ void MediaProxy::prepare_response(
                       << "]barge in true! dtmf rfc2833, listening dtmf on ip["
                       << req->ip_local() << "] port[" << req->port_local()
                       << "] bargeinmask[" << req->play().bargein_mask()
+                      << "] playing on port[" << req->port_remote()
                       << "] payloadType[" << payloadType << "]\n";
 
             async_bargein_rfc2833(sessions, req, _factory, _socket);
-            // net_async_play(req, _factory, _socket);
           } else {
             std::cout << "[" << req->session_id()
                       << "]bargein true! DTMF not known!\n";
