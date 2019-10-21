@@ -56,9 +56,8 @@ void async_bargein_rfc2833(Sessions &sessions,
 
 int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
                       MSFactory *factory, BargeinSession &bs) {
-  std::cout << "[" << req->session_id()
-            << "] [sync_play_bargein] playing to port[" << req->port_remote()
-            << "]\n";
+  std::cout << "[" << req->session_id() << "] [sync_play_bargein] playing to["
+            << req->ip_remote() << ":" << req->port_remote() << "]\n";
   RtpProfile rtp_profile;
 
   auto p{static_cast<RTPPayload>(req->payload_type())};
@@ -191,8 +190,8 @@ int sync_start_dtmf_bargein_rfc2833(
     Sessions &sessions, const std::shared_ptr<hmp_backend::Request> &req,
     MSFactory *factory, BargeinSession &bs) {
   std::cout << "[" << req->session_id()
-            << "] [sync_start_dtmf_bargein_rfc2833] reveiving rfc2833 on ip["
-            << req->ip_local() << "] port[" << req->port_local() << "]\n";
+            << "] [sync_start_dtmf_bargein_rfc2833] reveiving rfc2833 on["
+            << req->ip_local() << ":" << req->port_local() << "]\n";
 
   const auto payloadType{96};
 
