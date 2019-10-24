@@ -59,7 +59,9 @@ gst-launch-1.0 -v udpsrc port=6002 caps="application/x-rtp" ! rtpg729depay ! avd
 
 For a detail of ```mediastreamer2``` installation please refer to #10
 
-# Profilings
+# Profilings 
+
+## Play G729
 
  * check #7
  
@@ -71,3 +73,7 @@ With severals clients concurrently
   
 Using ```api_mr```
  * #23
+ 
+## Bargein G729 RFC2833
+
+ * check #28
