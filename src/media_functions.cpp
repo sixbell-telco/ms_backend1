@@ -297,7 +297,8 @@ void sync_stop_media(Sessions &sessions,
   auto &data = sessions.get(req->session_id());
   auto resourceID = data->resourceID;
 
-  std::cout << "resourceID from data on session [" << resourceID << "]\n";
+  std::cout << "[sync_stop_media]stopping media in resourceID[" << resourceID
+            << "]\n";
 
   {
     std::unique_lock<std::mutex> lk(data->mx);
