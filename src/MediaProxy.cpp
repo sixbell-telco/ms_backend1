@@ -135,7 +135,7 @@ void MediaProxy::prepare_response(
                     << req->payload_type() << "] bargein["
                     << req->play().bargein() << "]\n";
 
-          net_async_play(req, _factory, _socket);
+          net_async_play(sessions, req, _factory, _socket);
         }
 
       } else {
@@ -172,6 +172,15 @@ void MediaProxy::prepare_response(
                 << req->ip_local() << "] port[" << req->port_local() << "]";
 
       net_sync_stop_dtmf(sessions, req, _factory, _socket);
+      break;
+    }
+
+    case hmp_backend::Request::STOP_MEDIA: {
+      std::cout << "[" << req->session_id() << "]stop media from ip["
+                << req->ip_local() << "] port[" << req->port_local() << "]\n";
+
+      net_sync_stop_media(sessions, req, _socket);
+
       break;
     }
 

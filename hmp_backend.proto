@@ -15,6 +15,7 @@ message Request {
     STOP_BRIDGE = 7;
     START_BRIDGE_RTP_RAW = 8;
     STOP_BRIDGE_RTP_RAW = 9;
+    STOP_MEDIA = 10;
   }
 
   enum DTMFType {
@@ -61,6 +62,7 @@ message Response {
     NOTIFY_DTMF = 8;
     START_BRIDGE_DONE = 9;
     STOP_BRIDGE_DONE = 10;
+    STOP_MEDIA_DONE = 11;
   }
 
   message NotifyDtmf { int32 digit = 1; }
