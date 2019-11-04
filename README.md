@@ -79,3 +79,7 @@ Using ```api_mr```
  * check #28
 
  * with ```api_mr``` check #29
+
+# MESSAGES SUPPORTED 
+
+Check proto file [hmp_backend.proto](hmp_backend.proto)
