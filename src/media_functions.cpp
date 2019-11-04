@@ -12,10 +12,12 @@ const int SUCCESS = 0;
 
 extern MSFactory *_factory;
 
-void net_async_play(const std::shared_ptr<hmp_backend::Request> &req,
+void net_async_play(Sessions &sessions,
+                    const std::shared_ptr<hmp_backend::Request> &req,
                     MSFactory *factory, boost::asio::ip::tcp::socket &socket) {
-  std::thread th(
-      [req, factory, &socket]() { net_sync_play(req, factory, socket); });
+  std::thread th([&sessions, req, factory, &socket]() {
+    net_sync_play(sessions, req, factory, socket);
+  });
   th.detach();
 }
 
@@ -28,9 +30,10 @@ void net_async_start_dtmf_rfc2833(
   th.detach();
 }
 
-void net_sync_play(const std::shared_ptr<hmp_backend::Request> &req,
+void net_sync_play(Sessions &sessions,
+                   const std::shared_ptr<hmp_backend::Request> &req,
                    MSFactory *factory, boost::asio::ip::tcp::socket &socket) {
-  sync_play(req, factory);
+  sync_play(sessions, req, factory);
 
   std::shared_ptr<hmp_backend::Response> resp(new hmp_backend::Response);
   resp->set_type(
@@ -42,9 +45,14 @@ void net_sync_play(const std::shared_ptr<hmp_backend::Request> &req,
   boost::asio::write(socket, boost::asio::buffer(writebuf));
 }
 
-int sync_play(const std::shared_ptr<hmp_backend::Request> &req,
+int sync_play(Sessions &sessions,
+              const std::shared_ptr<hmp_backend::Request> &req,
               MSFactory *factory) {
   RtpProfile rtp_profile;
+
+  sessions.add(req->session_id());
+  auto &data = sessions.get(req->session_id());
+  data->resourceID = req->session_id();
 
   RTPPayload p{static_cast<RTPPayload>(req->payload_type())};
   switch (p) {
@@ -134,12 +142,12 @@ int sync_play(const std::shared_ptr<hmp_backend::Request> &req,
   }
   ms_ticker_attach(ticker, fplayer);
 
-  UserData ud;
+  // UserData ud;
   ms_filter_add_notify_callback(fplayer, (MSFilterNotifyFunc)play_filter_cb,
-                                &ud, TRUE);
+                                &data, TRUE);
   {
-    std::unique_lock<std::mutex> lk(ud.mx);
-    ud.cv.wait(lk, [&ud] { return ud.ready; });
+    std::unique_lock<std::mutex> lk(data->mx);
+    data->cv.wait(lk, [&data] { return data->ready; });
   }
 
   ms_ticker_detach(ticker, fplayer);
@@ -274,6 +282,40 @@ void net_sync_stop_dtmf(Sessions &sessions,
   std::shared_ptr<hmp_backend::Response> resp(new hmp_backend::Response);
   resp->set_type(
       hmp_backend::Response_ResponseType::Response_ResponseType_STOP_DTMF_DONE);
+  resp->set_session_id(req->session_id());
+
+  std::vector<uint8_t> writebuf;
+  PackedMessage<hmp_backend::Response> resp_msg(resp);
+  resp_msg.pack(writebuf);
+  boost::asio::write(socket, boost::asio::buffer(writebuf));
+}
+
+void sync_stop_media(Sessions &sessions,
+                     const std::shared_ptr<hmp_backend::Request> &req) {
+  std::cout << "[" << req->session_id() << "][sync_stop_media]\n";
+
+  auto &data = sessions.get(req->session_id());
+  auto resourceID = data->resourceID;
+
+  std::cout << "[sync_stop_media]stopping media in resourceID[" << resourceID
+            << "]\n";
+
+  {
+    std::unique_lock<std::mutex> lk(data->mx);
+    data->ready = true;
+    data->cv.notify_one();
+  }
+}
+
+void net_sync_stop_media(Sessions &sessions,
+                         const std::shared_ptr<hmp_backend::Request> &req,
+                         boost::asio::ip::tcp::socket &socket) {
+  std::cout << "[" << req->session_id() << "][net_sync_stop_media]\n";
+  sync_stop_media(sessions, req);
+
+  std::shared_ptr<hmp_backend::Response> resp(new hmp_backend::Response);
+  resp->set_type(hmp_backend::Response_ResponseType::
+                     Response_ResponseType_STOP_MEDIA_DONE);
   resp->set_session_id(req->session_id());
 
   std::vector<uint8_t> writebuf;
