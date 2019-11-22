@@ -21,7 +21,7 @@ add_custom_command(
 
 include_directories ("/home/christian/Sixbell/linphone/linphone-desktop/OUTPUT/desktop/include")
 include_directories ("/usr/include/boost")
-include_directories ("include")
+include_directories ("src")
 include_directories (".")
 
 link_directories("/usr/lib64/boost")
