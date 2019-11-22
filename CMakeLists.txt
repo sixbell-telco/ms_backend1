@@ -2,10 +2,9 @@ cmake_minimum_required (VERSION 2.8.12)
 project (ms_play)
 
 set(CMAKE_CXX_STANDARD "14")
-set(CMAKE_CXX_FLAGS "-Wall -g -ggdb")
 
 # to be able to use perf for profiling 
-set(CMAKE_CXX_FLAGS "-fno-omit-frame-pointer")
+set(CMAKE_CXX_FLAGS "-fno-omit-frame-pointer -Wall -g -ggdb")
 
 find_program( PROTOC protoc )
 if( "${PROTOC}" STREQUAL "PROTOC-NOTFOUND" )
@@ -22,7 +21,7 @@ add_custom_command(
 
 include_directories ("/home/christian/Sixbell/linphone/linphone-desktop/OUTPUT/desktop/include")
 include_directories ("/usr/include/boost")
-include_directories ("include")
+include_directories ("src")
 include_directories (".")
 
 link_directories("/usr/lib64/boost")
@@ -31,7 +30,9 @@ link_directories("/home/christian/Sixbell/linphone/linphone-desktop/OUTPUT/deskt
 add_executable(ms_play 
   src/main.cpp
   src/media_functions.cpp
+  src/media_functions_bargein.cpp
   src/MediaProxy.cpp
+  src/callbacks.cpp
   hmp_backend.pb.cc
   )
 

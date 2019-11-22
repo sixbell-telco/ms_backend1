@@ -1,7 +1,7 @@
 #ifndef __ASIO_GENERIC_SERVER_QIJFQIWEJFIQWEJF__
 #define __ASIO_GENERIC_SERVER_QIJFQIWEJFIQWEJF__
 
-//#include "media_functions.hpp"
+#include "Sessions.hpp"
 
 #include <boost/asio.hpp>
 
@@ -61,7 +61,7 @@ class AsioGenericServer {
       return;
     }
 
-    handler->start();
+    handler->start(_sessions);
 
     auto new_handler = std::make_shared<ConnectionHandler>(io_service_);
     acceptor_.async_accept(new_handler->socket(), [=](auto ec) {
@@ -74,7 +74,7 @@ class AsioGenericServer {
   std::vector<std::thread> thread_pool_;
   boost::asio::io_service io_service_;
   boost::asio::ip::tcp::acceptor acceptor_;
-  // Sessions sessions_;
+  Sessions _sessions;
 };
 
 #endif  //__ASIO_GENERIC_SERVER_QIJFQIWEJFIQWEJF__
