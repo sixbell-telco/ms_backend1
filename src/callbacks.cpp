@@ -103,6 +103,7 @@ void play_filter_cb(void *ud, MSFilter *f, unsigned int event,
                     void *eventdata) {
   auto userDataP{static_cast<std::shared_ptr<UserData> *>(ud)};
   auto userData{*userDataP};
+
   switch (event) {
     case MS_FILE_PLAYER_EOF: {
       std::cout << "MS_FILE_PLAYER_EOF\n";
