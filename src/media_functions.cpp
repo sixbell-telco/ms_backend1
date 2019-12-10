@@ -33,7 +33,9 @@ void net_async_start_dtmf_rfc2833(
 void net_sync_play(Sessions &sessions,
                    const std::shared_ptr<hmp_backend::Request> &req,
                    MSFactory *factory, boost::asio::ip::tcp::socket &socket) {
+  std::cout << "[net_sync_play] before playing...\n";
   sync_play(sessions, req, factory);
+  std::cout << "[net_sync_play] after playing...\n";
 
   std::shared_ptr<hmp_backend::Response> resp(new hmp_backend::Response);
   resp->set_type(
@@ -42,7 +44,10 @@ void net_sync_play(Sessions &sessions,
   std::vector<uint8_t> writebuf;
   PackedMessage<hmp_backend::Response> resp_msg(resp);
   resp_msg.pack(writebuf);
+
+  std::cout << "[net_sync_play] before sending...\n";
   boost::asio::write(socket, boost::asio::buffer(writebuf));
+  std::cout << "[net_sync_play] after sending...\n";
 }
 
 int sync_play(Sessions &sessions,

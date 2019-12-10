@@ -101,12 +101,11 @@ void play_bargein_filter_cb(void *ud, MSFilter *f, unsigned int event,
 
 void play_filter_cb(void *ud, MSFilter *f, unsigned int event,
                     void *eventdata) {
-  auto userData{static_cast<UserData *>(ud)};
-
+  auto userDataP{static_cast<std::shared_ptr<UserData> *>(ud)};
+  auto userData{*userDataP};
   switch (event) {
     case MS_FILE_PLAYER_EOF: {
       std::cout << "MS_FILE_PLAYER_EOF\n";
-
       {
         std::unique_lock<std::mutex> lk(userData->mx);
         userData->ready = true;
