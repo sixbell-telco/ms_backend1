@@ -5,9 +5,9 @@
 #include "UserData.hpp"
 
 #include <iostream>
-#include <map>
 #include <memory>
 #include <mutex>
+#include <unordered_map>
 
 class Sessions {
  public:
@@ -27,7 +27,7 @@ class Sessions {
   }
 
  private:
-  std::map<std::string, std::shared_ptr<UserData>> _sessions;
+  std::unordered_map<std::string, std::shared_ptr<UserData>> _sessions;
   std::mutex _m;
 };
 #endif  //__SESSIONS_QEFIQEWJFOQIJWEF__
