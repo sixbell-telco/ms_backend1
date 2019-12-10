@@ -1,7 +1,7 @@
 cmake_minimum_required (VERSION 2.8.12)
 project (ms_play)
 
-set(CMAKE_CXX_STANDARD "17")
+set(CMAKE_CXX_STANDARD "14")
 
 # to be able to use perf for profiling 
 set(CMAKE_CXX_FLAGS "-fno-omit-frame-pointer -Wall -g -ggdb")
