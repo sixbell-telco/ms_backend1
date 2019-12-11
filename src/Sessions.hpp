@@ -4,7 +4,6 @@
 
 #include "UserData.hpp"
 
-#include <iostream>
 #include <memory>
 #include <mutex>
 #include <unordered_map>

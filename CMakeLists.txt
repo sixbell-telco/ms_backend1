@@ -6,6 +6,10 @@ set(CMAKE_CXX_STANDARD "14")
 # to be able to use perf for profiling 
 set(CMAKE_CXX_FLAGS "-fno-omit-frame-pointer -Wall -g -ggdb")
 
+# for boost_log
+add_definitions(-DBOOST_LOG_DYN_LINK) 
+
+
 find_program( PROTOC protoc )
 if( "${PROTOC}" STREQUAL "PROTOC-NOTFOUND" )
   message( FATAL_ERROR "Google Proto buffer compiler not found!!!!" )
@@ -37,6 +41,7 @@ add_executable(ms_play
   )
 
 target_link_libraries (ms_play mediastreamer ortp bctoolbox)
+target_link_libraries (ms_play boost_log boost_log_setup)
 target_link_libraries (ms_play boost_program_options boost_system boost_thread)
 target_link_libraries (ms_play protobuf)
 target_link_libraries (ms_play dl pthread m)
