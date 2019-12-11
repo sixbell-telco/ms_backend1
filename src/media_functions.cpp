@@ -5,6 +5,8 @@
 #include "callbacks.hpp"
 #include "packedmessage.h"
 
+#include <boost/log/trivial.hpp>
+
 #include <thread>
 
 const int FAIL = -1;
@@ -33,9 +35,7 @@ void net_async_start_dtmf_rfc2833(
 void net_sync_play(Sessions &sessions,
                    const std::shared_ptr<hmp_backend::Request> &req,
                    MSFactory *factory, boost::asio::ip::tcp::socket &socket) {
-  std::cout << "[net_sync_play] before playing...\n";
   sync_play(sessions, req, factory);
-  std::cout << "[net_sync_play] after playing...\n";
 
   std::shared_ptr<hmp_backend::Response> resp(new hmp_backend::Response);
   resp->set_type(
@@ -45,9 +45,7 @@ void net_sync_play(Sessions &sessions,
   PackedMessage<hmp_backend::Response> resp_msg(resp);
   resp_msg.pack(writebuf);
 
-  std::cout << "[net_sync_play] before sending...\n";
   boost::asio::write(socket, boost::asio::buffer(writebuf));
-  std::cout << "[net_sync_play] after sending...\n";
 }
 
 int sync_play(Sessions &sessions,
@@ -80,42 +78,60 @@ int sync_play(Sessions &sessions,
     }
 
     case RTPPayload::RFC2833: {
-      std::cerr
-          << "RFC2833 type of paylod not compatible with play operation\n";
+      BOOST_LOG_TRIVIAL(error)
+          << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+          << "[" << req->session_id()
+          << "]RFC2833 type of paylod not compatible with play operation";
       break;
     }
   }
 
   auto pt{rtp_profile_get_payload(&rtp_profile, req->payload_type())};
   if (pt == nullptr) {
-    std::cerr << "[ERROR] undefined payload type\n";
+    BOOST_LOG_TRIVIAL(error)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] undefined payload type";
     return FAIL;
   }
 
-  std::cout << "clock rate[" << pt->clock_rate << "]\n";
+  BOOST_LOG_TRIVIAL(info) << "[" << static_cast<const char *>(__FUNCTION__)
+                          << "]"
+                          << "[" << req->session_id() << "] clock rate["
+                          << pt->clock_rate << "]";
 
   auto fplayer{ms_factory_create_filter(factory, MS_FILE_PLAYER_ID)};
   if (fplayer == nullptr) {
-    std::cerr << "[ERROR] not able to get a file player\n";
+    BOOST_LOG_TRIVIAL(error)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] not able to get a file player";
+
     return FAIL;
   }
 
   auto encoder{ms_factory_create_encoder(factory, pt->mime_type)};
   if (encoder == nullptr) {
-    std::cerr << "[ERROR] not able to get an encoder\n";
+    BOOST_LOG_TRIVIAL(error)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] not able to get an encoder";
+
     return FAIL;
   }
 
   auto rtpsend{ms_factory_create_filter(factory, MS_RTP_SEND_ID)};
   if (rtpsend == nullptr) {
-    std::cerr << "[ERROR] not able to get a rtpsend\n";
+    BOOST_LOG_TRIVIAL(error)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] not able to get a rtpsend";
+
     return FAIL;
   }
 
   /*create RPT session with oRTP */
   auto rtp_session{rtp_session_new(RTP_SESSION_SENDONLY)};
   if (rtp_session == nullptr) {
-    std::cerr << "[ERROR] not able to get a rtp session\n";
+    BOOST_LOG_TRIVIAL(error)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] not able to get a rtp session";
     return FAIL;
   }
 
@@ -138,11 +154,18 @@ int sync_play(Sessions &sessions,
 
   auto val{0};
   ms_filter_call_method(fplayer, MS_FILTER_GET_SAMPLE_RATE, &val);
-  std::cout << "sample rate[" << val << "]\n";
+
+  BOOST_LOG_TRIVIAL(info) << "[" << static_cast<const char *>(__FUNCTION__)
+                          << "]"
+                          << "[" << req->session_id() << "] sample rate[" << val
+                          << "]";
 
   auto ticker{ms_ticker_new()};
   if (ticker == nullptr) {
-    printf("[ERROR] not able to create a ticker\n");
+    BOOST_LOG_TRIVIAL(error)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] not able to create a ticker";
+
     return FAIL;
   }
   ms_ticker_attach(ticker, fplayer);
@@ -183,7 +206,9 @@ int sync_start_dtmf_rfc2833(Sessions &sessions,
                             const std::shared_ptr<hmp_backend::Request> &req,
                             MSFactory *factory,
                             boost::asio::ip::tcp::socket &socket) {
-  std::cout << "[" << req->session_id() << "][sync_start_dtmf_rfc2833]\n";
+  BOOST_LOG_TRIVIAL(trace) << "[" << static_cast<const char *>(__FUNCTION__)
+                           << "]"
+                           << "[" << req->session_id() << "]";
 
   sessions.add(req->session_id());
   auto &ud = sessions.get(req->session_id());
@@ -196,20 +221,26 @@ int sync_start_dtmf_rfc2833(Sessions &sessions,
 
   auto rtprecv{ms_factory_create_filter(factory, MS_RTP_RECV_ID)};
   if (rtprecv == nullptr) {
-    std::cerr << "[ERROR] not able to get a rtprecv\n";
+    BOOST_LOG_TRIVIAL(error)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] not able to get a rtprecv";
     return FAIL;
   }
 
   auto voidsink{ms_factory_create_filter(factory, MS_VOID_SINK_ID)};
   if (voidsink == nullptr) {
-    std::cerr << "[ERROR] not able to get a void filter\n";
+    BOOST_LOG_TRIVIAL(error)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] not able to get a void filter";
     return FAIL;
   }
 
   /*create RPT session with oRTP */
   auto rtp_session{rtp_session_new(RTP_SESSION_RECVONLY)};
   if (rtp_session == nullptr) {
-    std::cerr << "[ERROR] not able to get a rtp session\n";
+    BOOST_LOG_TRIVIAL(error)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] not able to get rtp session";
     return FAIL;
   }
 
@@ -229,7 +260,9 @@ int sync_start_dtmf_rfc2833(Sessions &sessions,
 
   auto ticker{ms_ticker_new()};
   if (ticker == nullptr) {
-    printf("[ERROR] not able to create a ticker\n");
+    BOOST_LOG_TRIVIAL(error)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] not able to create a ticker";
     return FAIL;
   }
   ms_ticker_attach(ticker, rtprecv);
@@ -240,7 +273,10 @@ int sync_start_dtmf_rfc2833(Sessions &sessions,
   rtp_session_signal_connect(rtp_session, "telephone-event",
                              (RtpCallback)collect_rtp_cb, &ud);
 
-  std::cout << "[" << req->session_id() << "]waiting for RFC2833 events....\n";
+  BOOST_LOG_TRIVIAL(info) << "[" << static_cast<const char *>(__FUNCTION__)
+                          << "]"
+                          << "[" << req->session_id()
+                          << "] waiting for RFC2833 events ...";
   {
     std::unique_lock<std::mutex> lk(ud->mx);
     ud->cv.wait(lk, [&ud] { return ud->ready; });
@@ -267,7 +303,10 @@ int sync_start_dtmf_rfc2833(Sessions &sessions,
 
 void sync_stop_dtmf(Sessions &sessions,
                     const std::shared_ptr<hmp_backend::Request> &req) {
-  std::cout << "[" << req->session_id() << "][sync_stop_dtmf]\n";
+  BOOST_LOG_TRIVIAL(info) << "[" << static_cast<const char *>(__FUNCTION__)
+                          << "]"
+                          << "[" << req->session_id() << "]";
+
   auto &ud = sessions.get(req->session_id());
 
   {
@@ -281,7 +320,10 @@ void net_sync_stop_dtmf(Sessions &sessions,
                         const std::shared_ptr<hmp_backend::Request> &req,
                         MSFactory *factory,
                         boost::asio::ip::tcp::socket &socket) {
-  std::cout << "[" << req->session_id() << "][net_sync_stop_dtmf]\n";
+  BOOST_LOG_TRIVIAL(info) << "[" << static_cast<const char *>(__FUNCTION__)
+                          << "]"
+                          << "[" << req->session_id() << "]";
+
   sync_stop_dtmf(sessions, req);
 
   std::shared_ptr<hmp_backend::Response> resp(new hmp_backend::Response);
@@ -297,13 +339,17 @@ void net_sync_stop_dtmf(Sessions &sessions,
 
 void sync_stop_media(Sessions &sessions,
                      const std::shared_ptr<hmp_backend::Request> &req) {
-  std::cout << "[" << req->session_id() << "][sync_stop_media]\n";
+  BOOST_LOG_TRIVIAL(info) << "[" << static_cast<const char *>(__FUNCTION__)
+                          << "]"
+                          << "[" << req->session_id() << "]";
 
   auto &data = sessions.get(req->session_id());
   auto resourceID = data->resourceID;
 
-  std::cout << "[sync_stop_media]stopping media in resourceID[" << resourceID
-            << "]\n";
+  BOOST_LOG_TRIVIAL(info) << "[" << static_cast<const char *>(__FUNCTION__)
+                          << "]"
+                          << "[" << req->session_id()
+                          << "] stopping media in resourceID";
 
   {
     std::unique_lock<std::mutex> lk(data->mx);
@@ -315,7 +361,10 @@ void sync_stop_media(Sessions &sessions,
 void net_sync_stop_media(Sessions &sessions,
                          const std::shared_ptr<hmp_backend::Request> &req,
                          boost::asio::ip::tcp::socket &socket) {
-  std::cout << "[" << req->session_id() << "][net_sync_stop_media]\n";
+  BOOST_LOG_TRIVIAL(info) << "[" << static_cast<const char *>(__FUNCTION__)
+                          << "]"
+                          << "[" << req->session_id() << "]";
+
   sync_stop_media(sessions, req);
 
   std::shared_ptr<hmp_backend::Response> resp(new hmp_backend::Response);

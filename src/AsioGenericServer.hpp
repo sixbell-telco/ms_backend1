@@ -3,9 +3,8 @@
 
 #include "Sessions.hpp"
 
-#include <boost/asio.hpp>
+#include <boost/log/trivial.hpp>
 
-#include <iostream>
 #include <map>
 #include <memory>
 #include <string>
@@ -21,7 +20,9 @@ class AsioGenericServer {
       : thread_count_(thread_count), acceptor_(io_service_) {}
 
   void start(const std::string ip, const int port) {
-    std::cout << "ip[" << ip << "] port[" << port << "]";
+    BOOST_LOG_TRIVIAL(info)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "ip[" << ip << "] port[" << port << "]";
 
     auto handler = std::make_shared<ConnectionHandler>(io_service_);
 
@@ -55,9 +56,14 @@ class AsioGenericServer {
  private:
   void handle_new_connection(shared_handler_t handler,
                              const boost::system::error_code &error) {
-    std::cout << "[handle_new_connection]\n";
+    BOOST_LOG_TRIVIAL(info)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[handle_new_connection]";
+
     if (error) {
-      std::cerr << "handling new connection\n";
+      BOOST_LOG_TRIVIAL(error)
+          << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+          << "[handle_new_connection]";
       return;
     }
 
