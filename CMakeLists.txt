@@ -23,13 +23,13 @@ add_custom_command(
   DEPENDS hmp_backend.proto
 )
 
-include_directories ("/home/christian/Sixbell/linphone/linphone-desktop/OUTPUT/desktop/include")
+include_directories ("/home/christian/Sixbell/linphone-desktop/build/linphone-sdk/desktop/include")
 include_directories ("/usr/include/boost")
 include_directories ("src")
 include_directories (".")
 
 link_directories("/usr/lib64/boost")
-link_directories("/home/christian/Sixbell/linphone/linphone-desktop/OUTPUT/desktop/lib")
+link_directories("/home/christian/Sixbell/linphone-desktop/build/linphone-sdk/desktop/lib")
 
 add_executable(ms_play 
   src/main.cpp
