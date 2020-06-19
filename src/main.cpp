@@ -20,12 +20,6 @@ void init_logging(const int port) {
     logging::register_simple_formatter_factory<logging::trivial::severity_level,
                                                char>("Severity");
 
-    std::string fileName = "hmp_gs_backend_" + std::to_string(port) + ".log";
-
-    logging::add_file_log(
-        keywords::file_name = fileName, keywords::auto_flush = true,
-        keywords::format = "[%TimeStamp%][%ThreadID%][%Severity%] %Message%");
-
     logging::core::get()->set_filter(logging::trivial::severity >=
                                      logging::trivial::trace);
 
