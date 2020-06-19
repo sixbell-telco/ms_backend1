@@ -4,7 +4,7 @@ project (ms_play)
 set(CMAKE_CXX_STANDARD "14")
 
 # to be able to use perf for profiling 
-set(CMAKE_CXX_FLAGS "-fno-omit-frame-pointer -Wall -g -ggdb")
+set(CMAKE_CXX_FLAGS "-fno-omit-frame-pointer -Wall -g -ggdb -O1")
 
 # for boost_log
 add_definitions(-DBOOST_LOG_DYN_LINK) 
