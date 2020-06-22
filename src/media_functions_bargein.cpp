@@ -151,7 +151,7 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
     }
 
     /*create RPT session with oRTP */
-    auto rtp_session{rtp_session_new(RTP_SESSION_SENDRECV)};
+    auto rtp_session{rtp_session_new(RTP_SESSION_SENDONLY)};
     if (rtp_session == nullptr) {
         BOOST_LOG_TRIVIAL(error)
             << "[" << static_cast<const char *>(__FUNCTION__) << "]"
