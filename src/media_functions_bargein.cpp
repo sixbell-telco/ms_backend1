@@ -292,6 +292,7 @@ int sync_start_dtmf_bargein_rfc2833(
         << "] payloadType[" << payloadType << "]";
 
     rtp_session_set_local_addr(rtp_session, rtpIP.c_str(), rtpPort, -1);
+    rtp_session_set_symmetric_rtp(rtp_session, true);
     rtp_session_set_recv_payload_type(rtp_session, req->payload_type());
     rtp_session_set_profile(rtp_session, rtp_profile);
     rtp_session_set_payload_type(rtp_session, payloadType);
