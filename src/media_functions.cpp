@@ -7,6 +7,7 @@
 #include "RTPPayload.hpp"
 #include "UserData.hpp"
 #include "callbacks.hpp"
+#include "ortp/rtpsession.h"
 #include "packedmessage.h"
 
 const int FAIL = -1;
@@ -142,7 +143,7 @@ int sync_play(Sessions &sessions,
     }
 
     /*create RPT session with oRTP */
-    auto rtp_session{rtp_session_new(RTP_SESSION_SENDONLY)};
+    auto rtp_session{rtp_session_new(RTP_SESSION_SENDRECV)};
     if (rtp_session == nullptr) {
         BOOST_LOG_TRIVIAL(error)
             << "[" << static_cast<const char *>(__FUNCTION__) << "]"
@@ -150,7 +151,7 @@ int sync_play(Sessions &sessions,
         return FAIL;
     }
 
-    rtp_session_set_local_addr(rtp_session, "127.0.0.1", req->port_local(), -1);
+    rtp_session_set_local_addr(rtp_session, "0.0.0.0", req->port_local(), -1);
 
     rtp_session_set_remote_addr(rtp_session, req->ip_remote().c_str(),
                                 req->port_remote());

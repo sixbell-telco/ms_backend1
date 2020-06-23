@@ -159,7 +159,7 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
         return -1;
     }
 
-    rtp_session_set_local_addr(rtp_session, "127.0.0.1", req->port_local(), -1);
+    rtp_session_set_local_addr(rtp_session, "0.0.0.0", req->port_local(), -1);
 
     rtp_session_set_remote_addr(rtp_session, req->ip_remote().c_str(),
                                 req->port_remote());
