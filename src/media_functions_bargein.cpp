@@ -285,6 +285,12 @@ int sync_start_dtmf_bargein_rfc2833(
     auto rtpPort{req->port_local()};
     auto rtpIP{req->ip_local()};
 
+    BOOST_LOG_TRIVIAL(error)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] receiving IP[" << rtpIP << "] port["
+        << rtpPort << "] req payload type[" << req->payload_type()
+        << "] payloadType[" << payloadType << "]";
+
     rtp_session_set_local_addr(rtp_session, rtpIP.c_str(), rtpPort, -1);
     rtp_session_set_recv_payload_type(rtp_session, req->payload_type());
     rtp_session_set_profile(rtp_session, rtp_profile);
