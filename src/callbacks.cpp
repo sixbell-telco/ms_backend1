@@ -101,6 +101,11 @@ void play_bargein_filter_cb(void *ud, MSFilter *f, unsigned int event,
                             void *eventdata) {
     auto userData{static_cast<BargeinSession *>(ud)};
 
+    BOOST_LOG_TRIVIAL(info)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << userData->resourceID << "] Receiving something[" << event
+        << "] userData[" << userData << "]";
+
     switch (event) {
         case MS_FILE_PLAYER_EOF: {
             BOOST_LOG_TRIVIAL(info)
@@ -128,6 +133,11 @@ void play_filter_cb(void *ud, MSFilter *f, unsigned int event,
                     void *eventdata) {
     auto userDataP{static_cast<std::shared_ptr<UserData> *>(ud)};
     auto userData{*userDataP};
+
+    BOOST_LOG_TRIVIAL(info)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << userData->resourceID << "] Receiving something 1[" << event
+        << "] userData[" << userData << "]";
 
     switch (event) {
         case MS_FILE_PLAYER_EOF: {
