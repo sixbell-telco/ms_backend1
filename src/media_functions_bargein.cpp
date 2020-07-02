@@ -9,6 +9,7 @@
 
 #include "RTPPayload.hpp"
 #include "callbacks.hpp"
+#include "ortp/rtpsession.h"
 #include "packedmessage.h"
 
 void async_bargein_rfc2833(Sessions &sessions,
@@ -158,9 +159,18 @@ int sync_play_bargein(const std::shared_ptr<hmp_backend::Request> &req,
         return -1;
     }
 
+    rtp_session_set_local_addr(rtp_session, "0.0.0.0", req->port_local(), -1);
+
     rtp_session_set_remote_addr(rtp_session, req->ip_remote().c_str(),
                                 req->port_remote());
     rtp_session_set_payload_type(rtp_session, req->payload_type());
+
+    BOOST_LOG_TRIVIAL(info)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] local port for audio["
+        << req->port_local() << "]";
+
+    // rtp_session_set_symmetric_rtp(rtp_session, true);
 
     ms_filter_call_method(rtpsend, MS_RTP_SEND_SET_SESSION, rtp_session);
 
@@ -275,7 +285,14 @@ int sync_start_dtmf_bargein_rfc2833(
     auto rtpPort{req->port_local()};
     auto rtpIP{req->ip_local()};
 
+    BOOST_LOG_TRIVIAL(error)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] receiving IP[" << rtpIP << "] port["
+        << rtpPort << "] req payload type[" << req->payload_type()
+        << "] payloadType[" << payloadType << "]";
+
     rtp_session_set_local_addr(rtp_session, rtpIP.c_str(), rtpPort, -1);
+    rtp_session_set_symmetric_rtp(rtp_session, true);
     rtp_session_set_recv_payload_type(rtp_session, req->payload_type());
     rtp_session_set_profile(rtp_session, rtp_profile);
     rtp_session_set_payload_type(rtp_session, payloadType);
