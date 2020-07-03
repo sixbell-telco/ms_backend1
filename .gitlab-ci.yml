@@ -1,0 +1,162 @@
+include:
+  - project: sixbell/componentes/sixdevel
+    ref: develop
+    file: /ci-templates/build-rpm.yml
+  - project: sixbell/componentes/sixdevel
+    ref: develop
+    file: /ci-templates/build-docker.yml
+
+variables:
+  SIXDEVEL_REGISTRY: registry.gitlab.com/sixbell/componentes/sixdevel/devtools
+  USE_EPEL: "yes"
+
+workflow:
+  rules:
+    - if: $CI_MERGE_REQUEST_ID
+      when: never
+    - when: always
+
+stages:
+  - get dependencies
+  - build base docker
+  - static analysis
+  - unit tests
+  - publish pages
+  - make rpm
+  - update repository
+  - build docker
+  - integration
+
+dependencies:
+  extends: .get_dependencies
+
+  #base_docker-el6-x86_64:
+  #  extends: .build_base_docker
+  #  variables:
+  #    CI_OS: el6
+  #    CI_ARCH: x86_64
+  #    EXTRA_REPO: "sixbell-gst*"
+
+base_docker-el7-x86_64:
+  extends: .build_base_docker
+  variables:
+    CI_OS: el7
+    CI_ARCH: x86_64
+
+    #base_docker-el8-x86_64:
+    #  extends: .build_base_docker
+    #  variables:
+    #    CI_OS: el8
+    #    CI_ARCH: x86_64
+
+static_analysis:
+  extends: .static-analysis
+  image: $CI_REGISTRY_IMAGE/base-$CI_OS:$CI_ARCH
+
+  #acceptance_tests_minimal:
+  #  extends: .unittest
+  #  image: $CI_REGISTRY_IMAGE/base-$CI_OS:$CI_ARCH
+  #  variables:
+  #    TEST_CMD: ./ci_test.sh
+  #  rules:
+  #    - if: $CI_COMMIT_TAG
+  #      when: never
+  #    - if: $CI_COMMIT_REF_NAME =~ /^release\/.*$/
+  #      when: never
+  #    - if: $CI_COMMIT_REF_NAME == "develop"
+  #      when: never
+  #    - when: always
+  #
+  #acceptance_tests_full:
+  #  extends: .unittest
+  #  image: $CI_REGISTRY_IMAGE/base-$CI_OS:$CI_ARCH
+  #  variables:
+  #    TEST_CMD: ./ci_test_full.sh
+  #  rules:
+  #    - if: $CI_COMMIT_TAG
+  #      when: on_success
+  #    - if: $CI_COMMIT_REF_NAME =~ /^release\/.*$/
+  #      when: on_success
+  #    - if: $CI_COMMIT_REF_NAME == "develop"
+  #      when: on_success
+
+  #rpm-el6-x86_64:
+  #  extends: .build_rpm
+  #  variables:
+  #    CI_OS: el6
+  #    CI_ARCH: x86_64
+  #  image: $CI_REGISTRY_IMAGE/base-$CI_OS:$CI_ARCH
+  #  before_script:
+  #    - yum-config-manager --enable sixbell-gstreamer
+
+rpm-el7-x86_64:
+  extends: .build_rpm
+  variables:
+    CI_OS: el7
+    CI_ARCH: x86_64
+  image: $CI_REGISTRY_IMAGE/base-$CI_OS:$CI_ARCH
+
+  #rpm-el8-x86_64:
+  #  extends: .build_rpm
+  #  variables:
+  #    CI_OS: el8
+  #    CI_ARCH: x86_64
+  #  image: $CI_REGISTRY_IMAGE/base-$CI_OS:$CI_ARCH
+
+  #docker-el6-x86_64:
+  #  extends: .build_docker
+  #  variables:
+  #    CI_OS: el6
+  #    CI_ARCH: x86_64
+  #    BASEIMAGE: $CI_REGISTRY_IMAGE/base-$CI_OS:$CI_ARCH
+  #    DOCKER_TAG: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_SLUG-$CI_OS:$CI_ARCH
+  #  rules:
+  #    - if: $CI_COMMIT_TAG
+  #      when: on_success
+  #    - if: $CI_COMMIT_REF_NAME =~ /^release\/.*$/
+  #      when: on_success
+  #    - if: $CI_COMMIT_REF_NAME == "develop"
+  #      when: on_success
+  #
+docker-el7-x86_64:
+  extends: .build_docker
+  variables:
+    CI_OS: el7
+    CI_ARCH: x86_64
+    BASEIMAGE: $CI_REGISTRY_IMAGE/base-$CI_OS:$CI_ARCH
+    DOCKER_TAG: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_SLUG-$CI_OS:$CI_ARCH
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: on_success
+    - if: $CI_COMMIT_REF_NAME =~ /^release\/.*$/
+      when: on_success
+    - if: $CI_COMMIT_REF_NAME == "develop"
+      when: on_success
+
+      #docker-el8-x86_64:
+      #  extends: .build_docker
+      #  variables:
+      #    CI_OS: el8
+      #    CI_ARCH: x86_64
+      #    BASEIMAGE: $CI_REGISTRY_IMAGE/base-$CI_OS:$CI_ARCH
+      #    DOCKER_TAG: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_SLUG-$CI_OS:$CI_ARCH
+      #  rules:
+      #    - if: $CI_COMMIT_TAG
+      #      when: on_success
+      #    - if: $CI_COMMIT_REF_NAME =~ /^release\/.*$/
+      #      when: on_success
+      #    - if: $CI_COMMIT_REF_NAME == "develop"
+      #      when: on_success
+# integration tests:
+#   stage: integration
+#   trigger:
+#     project: sixbell/productos/hmp/integration
+#     strategy: depend
+#     branch: develop
+#   rules:
+#     - if: $CI_COMMIT_TAG
+#       when: always
+#     - if: $CI_COMMIT_REF_NAME =~ /^release\/.*$/
+#       when: always
+#     - if: $CI_COMMIT_REF_NAME == "develop"
+#       when: always
