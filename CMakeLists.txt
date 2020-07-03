@@ -8,7 +8,7 @@ SET( OPTIMIZER_LEVEL "1" )
 INCLUDE ( Sixbell )
 
 BUILD_REQUIRE( protobuf )
-BUILD_REQUIRE( mediastreamer2 )
+BUILD_REQUIRE( mediastreamer )
 BUILD_REQUIRE( boost169 )
 
 SET( CMAKE_EXPORT_COMPILE_COMMANDS "on" )
