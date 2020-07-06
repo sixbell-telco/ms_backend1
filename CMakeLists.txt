@@ -1,21 +1,31 @@
-cmake_minimum_required (VERSION 2.8.12)
-project (ms_play)
-
-set(CMAKE_CXX_STANDARD "14")
-
-# to be able to use perf for profiling 
-set(CMAKE_CXX_FLAGS "-fno-omit-frame-pointer -Wall -g -ggdb -O1")
-
-# for boost_log
-add_definitions(-DBOOST_LOG_DYN_LINK) 
+CMAKE_MINIMUM_REQUIRED( VERSION 2.8 )
+CMAKE_POLICY( SET CMP0003 NEW )
+PROJECT( hmpsx-msbackend )
 
 
-find_program( PROTOC protoc )
-if( "${PROTOC}" STREQUAL "PROTOC-NOTFOUND" )
-  message( FATAL_ERROR "Google Proto buffer compiler not found!!!!" )
-endif()
+SET( OPTIMIZER_LEVEL "1" )
 
-add_custom_command(
+INCLUDE ( Sixbell )
+
+BUILD_REQUIRE( protobuf )
+BUILD_REQUIRE( mediastreamer )
+BUILD_REQUIRE( boost169 )
+
+SET( CMAKE_EXPORT_COMPILE_COMMANDS "on" )
+set( CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fno-omit-frame-pointer" )
+
+ADD_DEFINITIONS( -DBOOST_LOG_DYN_LINK )
+
+##########################
+## Protobuf Compilation ##
+##########################
+
+FIND_PROGRAM( PROTOC protoc )
+IF( "${PROTOC}" STREQUAL "PROTOC-NOTFOUND" )
+  MESSAGE( FATAL_ERROR "Could NOT find Protobuf Compiler" )
+ENDIF()
+
+ADD_CUSTOM_COMMAND(
   OUTPUT
     hmp_backend.pb.cc
     hmp_backend.pb.h
@@ -23,25 +33,25 @@ add_custom_command(
   DEPENDS hmp_backend.proto
 )
 
-include_directories ("/home/christian/Sixbell/linphone-desktop/build/linphone-sdk/desktop/include")
-include_directories ("/usr/include/boost")
-include_directories ("src")
-include_directories (".")
+#####################################
+## HMPSX Backend Server Executable ##
+#####################################
 
-link_directories("/usr/lib64/boost")
-link_directories("/home/christian/Sixbell/linphone-desktop/build/linphone-sdk/desktop/lib")
-
-add_executable(ms_play 
+SIXADD_EXE( hmpsx_msbackend_server
   src/main.cpp
+  src/MediaProxy.cpp
   src/media_functions.cpp
   src/media_functions_bargein.cpp
-  src/MediaProxy.cpp
   src/callbacks.cpp
   hmp_backend.pb.cc
-  )
+)
 
-target_link_libraries (ms_play mediastreamer ortp bctoolbox)
-target_link_libraries (ms_play boost_log boost_log_setup)
-target_link_libraries (ms_play boost_program_options boost_system boost_thread)
-target_link_libraries (ms_play protobuf)
-target_link_libraries (ms_play dl pthread m)
+TARGET_LINK_LIBRARIES( hmpsx_msbackend_server 
+  boost_log
+  boost_log_setup
+  boost_system
+  boost_thread
+  boost_program_options
+  protobuf
+  pthread
+)

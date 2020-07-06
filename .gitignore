@@ -10,4 +10,10 @@ core
 *.pb.cc
 *.pb.h
 *.log
+*.bak
+ci_pkgname.txt
+config.h
+hmpsx-msbackend.spec
+version.h
+
 
