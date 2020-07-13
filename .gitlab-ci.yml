@@ -4,14 +4,7 @@ include:
     file: /ci-templates/build-rpm.yml
 
 variables:
-  SIXDEVEL_REGISTRY: registry.gitlab.com/sixbell/componentes/sixdevel/devtools
   USE_EPEL: "yes"
-
-workflow:
-  rules:
-    - if: $CI_MERGE_REQUEST_ID
-      when: never
-    - when: always
 
 stages:
   - get dependencies
@@ -97,9 +90,6 @@ rpm-el8-x86_64:
     CI_OS: el8
     CI_ARCH: x86_64
   image: $CI_REGISTRY_IMAGE/base-$CI_OS:$CI_ARCH
-  rules:
-    - if: $CI_COMMIT_REF_NAME == "49-add-rhel8-compilation"
-      when: on_success
 
   #docker-el6-x86_64:
   #  extends: .build_docker
@@ -144,8 +134,6 @@ docker-el8-x86_64:
     - if: $CI_COMMIT_REF_NAME =~ /^release\/.*$/
       when: on_success
     - if: $CI_COMMIT_REF_NAME == "develop"
-      when: on_success
-    - if: $CI_COMMIT_REF_NAME == "49-add-rhel8-compilation"
       when: on_success
 # integration tests:
 #   stage: integration
