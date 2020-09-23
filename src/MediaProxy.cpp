@@ -35,12 +35,13 @@ void MediaProxy::handle_read_header_done(const boost::system::error_code &error,
     unsigned msg_len = _packed_request.decode_header(_readbuf);
     start_read_body(msg_len, sessions);
   } else if (error.value() == boost::asio::error::eof) {
-    std::cout
+    BOOST_LOG_TRIVIAL(trace)
         << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-        << "end of file found, socket/connection was closed by the client\n";
+        << "end of file found, socket/connection was closed by the client";
   } else {
-    std::cerr << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-              << "reading header[" << error.message() << "]\n";
+    BOOST_LOG_TRIVIAL(error)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "reading header[" << error.message() << "]";
   }
 }
 
@@ -74,8 +75,9 @@ void MediaProxy::handle_read_body_done(const boost::system::error_code &error,
     start_read_header(sessions);
 
   } else {
-    std::cerr << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-              << "reading body[" << error.message() << "]";
+    BOOST_LOG_TRIVIAL(error)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "reading body[" << error.message() << "]";
   }
 }
 
@@ -108,39 +110,51 @@ void MediaProxy::prepare_response(
       if (ifile && (fileSize(req->play().file()) > 0)) {
         int32_t portRemote = req->port_remote();
 
+        BOOST_LOG_TRIVIAL(trace)
+            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+            << "[" << req->session_id() << "]start Playing to ip["
+            << req->ip_remote() << "] port[" << portRemote << "] from file["
+            << req->play().file() << "]";
+
         if (req->play().bargein()) {
           if (req->play().dtmf_type() == hmp_backend::Request_DTMFType_INBAND) {
-            std::cout << "[" << req->session_id()
-                      << "] inband bargein not implemented\n";
+            BOOST_LOG_TRIVIAL(trace)
+                << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+                << "[" << req->session_id()
+                << "]barge in true! dtmf inband, listening dtmf on ip["
+                << req->ip_local() << "] port[" << req->port_local()
+                << "] bargeinmask[" << req->play().bargein_mask()
+                << "] payloadType[" << req->payload_type() << "]";
           } else if (req->play().dtmf_type() ==
                      hmp_backend::Request_DTMFType_RFC2833) {
             const int payloadType = req->payload_type();
 
-            std::cout << "[" << req->session_id()
-                      << "]barge in true! dtmf rfc2833, listening dtmf on ip["
-                      << req->ip_local() << "] port[" << req->port_local()
-                      << "] bargeinmask[" << req->play().bargein_mask()
-                      << "] playing on port[" << req->port_remote()
-                      << "] payloadType[" << payloadType << "]\n";
-
+            BOOST_LOG_TRIVIAL(trace)
+                << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+                << "[" << req->session_id()
+                << "]barge in true! dtmf rfc2833, listening dtmf on ip["
+                << req->ip_local() << "] port[" << req->port_local()
+                << "] bargeinmask[" << req->play().bargein_mask()
+                << "] payloadType[" << payloadType << "]";
             async_bargein_rfc2833(sessions, req, _factory, _socket);
           } else {
-            std::cout << "[" << req->session_id()
-                      << "]bargein true! DTMF not known!\n";
+            BOOST_LOG_TRIVIAL(error)
+                << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+                << "barge int true! DTMF not known!";
           }
         } else {
-          std::cout << "[" << req->session_id() << "]start Playing to ip["
-                    << req->ip_remote() << "] port[" << portRemote
-                    << "] from file[" << req->play().file() << "] payload["
-                    << req->payload_type() << "] bargein["
-                    << req->play().bargein() << "]\n";
+          BOOST_LOG_TRIVIAL(trace)
+              << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+              << "[" << req->session_id() << "]barge in false! payloadType["
+              << req->payload_type() << "]";
 
           net_async_play(sessions, req, _factory, _socket);
         }
 
       } else {
-        std::cout << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-                  << "file not found! or empty![" << req->play().file() << "]";
+        BOOST_LOG_TRIVIAL(error)
+            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+            << "file not found! or empty![" << req->play().file() << "]";
 
         /*responding via networking*/
         auto resp = std::make_shared<hmp_backend::Response>();
@@ -158,26 +172,32 @@ void MediaProxy::prepare_response(
     case hmp_backend::Request::START_DTMF: {
       const int payloadType = req->payload_type();
 
-      std::cout << "[" << req->session_id() << "]Start DTMF detection from ip["
-                << req->ip_local() << "] port[" << req->port_local()
-                << "] type of dtmf[" << req->start_dtmf().type()
-                << "] payloadType[" << payloadType << "]\n";
+      BOOST_LOG_TRIVIAL(trace)
+          << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+          << "[" << req->session_id() << "]Start DTMF detection from ip["
+          << req->ip_local() << "] port[" << req->port_local()
+          << "] type of dtmf[" << req->start_dtmf().type() << "] payloadType["
+          << payloadType << "]";
 
       net_async_start_dtmf_rfc2833(sessions, req, _factory, _socket);
       break;
     }
 
     case hmp_backend::Request::STOP_DTMF: {
-      std::cout << "[" << req->session_id() << "]stop DTMF detection from ip["
-                << req->ip_local() << "] port[" << req->port_local() << "]";
+      BOOST_LOG_TRIVIAL(trace)
+          << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+          << "[" << req->session_id() << "]stop DTMF detection from ip["
+          << req->ip_local() << "] port[" << req->port_local() << "]";
 
       net_sync_stop_dtmf(sessions, req, _factory, _socket);
       break;
     }
 
     case hmp_backend::Request::STOP_MEDIA: {
-      std::cout << "[" << req->session_id() << "]stop media from ip["
-                << req->ip_local() << "] port[" << req->port_local() << "]\n";
+      BOOST_LOG_TRIVIAL(trace)
+          << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+          << "[" << req->session_id() << "]stop media from ip["
+          << req->ip_local() << "] port[" << req->port_local() << "]";
 
       net_sync_stop_media(sessions, req, _socket);
 
@@ -185,8 +205,9 @@ void MediaProxy::prepare_response(
     }
 
     default:
-      std::cout << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-                << "unknown request type [" << req->type() << "]";
+      BOOST_LOG_TRIVIAL(error)
+          << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+          << "unknown request type [" << req->type() << "]";
       break;
   }
 }

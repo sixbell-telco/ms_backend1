@@ -1,71 +1,106 @@
 
+#include <boost/log/core.hpp>
+#include <boost/log/expressions.hpp>
+#include <boost/log/trivial.hpp>
+#include <boost/log/utility/setup/common_attributes.hpp>
+#include <boost/log/utility/setup/file.hpp>
+#include <boost/program_options.hpp>
+
 #include "AsioGenericServer.hpp"
 #include "MediaProxy.hpp"
 
-#include <boost/program_options.hpp>
-
-#include <iostream>
-
 namespace po = boost::program_options;
+namespace logging = boost::log;
+namespace keywords = boost::log::keywords;
 
 const int FAIL = -1;
 const int SUCCESS = 0;
 
+void init_logging(const int port) {
+    logging::register_simple_formatter_factory<logging::trivial::severity_level,
+                                               char>("Severity");
+
+    logging::core::get()->set_filter(logging::trivial::severity >=
+                                     logging::trivial::trace);
+
+    logging::add_common_attributes();
+}
+
 int main(int argc, char *argv[]) {
-  po::options_description desc("Allowed options");
-  desc.add_options()("help", "produce help message")(
-      "port", po::value<int>(),
-      "port where the server will be listening, default - 4448")(
-      "ip", po::value<std::string>(),
-      "ip where the server will be listening, default - 127.0.0.1");
+    po::options_description desc("Allowed options");
+    desc.add_options()("help", "produce help message")(
+        "port", po::value<int>(),
+        "port where the server will be listening, default - 4448")(
+        "ip", po::value<std::string>(),
+        "ip where the server will be listening, default - 127.0.0.1");
 
-  po::variables_map vm;
-  po::store(po::parse_command_line(argc, argv, desc), vm);
-  po::notify(vm);
+    po::variables_map vm;
+    po::store(po::parse_command_line(argc, argv, desc), vm);
+    po::notify(vm);
 
-  if (vm.count("help") != 0) {
-    std::cout << desc << '\n';
-    return -1;
-  }
+    if (vm.count("help") != 0) {
+        std::cout << desc << '\n';
 
-  int port = -1;
-  if (vm.count("port") != 0) {
-    port = vm["port"].as<int>();
+        return -1;
+    }
 
-    std::cout << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-              << "port was set to[" << port << "]\n";
-  } else {
-    port = 4448;
+    int port = -1;
+    if (vm.count("port") != 0) {
+        port = vm["port"].as<int>();
 
-    std::cout << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-              << "port was not specified, default[" << port << "]\n";
-  }
+        BOOST_LOG_TRIVIAL(info)
+            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+            << "port was set to[" << port << "]";
+    } else {
+        port = 4448;
 
-  std::string ip = "127.0.0.1";
-  if (vm.count("ip") != 0) {
-    ip = vm["ip"].as<std::string>();
+        BOOST_LOG_TRIVIAL(info)
+            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+            << "port was not specified, default[" << port << "]";
+    }
 
-    std::cout << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-              << "ip was set to[" << ip << "]\n";
-  } else {
-    ip = "127.0.0.1";
+    std::string ip = "127.0.0.1";
+    if (vm.count("ip") != 0) {
+        ip = vm["ip"].as<std::string>();
 
-    std::cout << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-              << "ip was not specified, default[" << ip << "]\n";
-  }
+        BOOST_LOG_TRIVIAL(info)
+            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+            << "ip was set to[" << ip << "]";
 
-  try {
-    auto rxThreads = std::thread::hardware_concurrency();
-    std::cout << "number of threads for messages reception[" << rxThreads
-              << "]\n";
+    } else {
+        ip = "127.0.0.1";
 
-    AsioGenericServer<MediaProxy> server(rxThreads);
+        BOOST_LOG_TRIVIAL(info)
+            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+            << "ip was not specified, default[" << ip << "]";
+    }
 
-    server.start(ip, port);
+    init_logging(port);
 
-  } catch (std::exception &e) {
-    std::cerr << e.what() << std::endl;
-  }
+    /* BOOST_LOG_TRIVIAL(trace) << "This is an informational severity message";
+    BOOST_LOG_TRIVIAL(debug) << "This is an informational severity message";
+    BOOST_LOG_TRIVIAL(info) << "This is an informational severity message";
+    BOOST_LOG_TRIVIAL(warning) << "This is an informational severity message";
+    BOOST_LOG_TRIVIAL(error) << "This is an informational severity message";
+    BOOST_LOG_TRIVIAL(fatal) << "This is an informational severity message";*/
 
-  return SUCCESS;
+    try {
+        auto rxThreads = std::thread::hardware_concurrency();
+        BOOST_LOG_TRIVIAL(info)
+            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+            << "reception thread's number was not specified, "
+               "using hardware automatic detection["
+            << rxThreads << "]";
+
+        AsioGenericServer<MediaProxy> server(rxThreads);
+
+        server.start(ip, port);
+
+    } catch (std::exception &e) {
+        BOOST_LOG_TRIVIAL(error)
+            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+            << "[" << e.what() << "]";
+    }
+
+    return SUCCESS;
 }

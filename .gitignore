@@ -1,4 +1,5 @@
 testPlay
+.clangd/
 .vscode
 CMakeCache.txt
 CMakeFiles/
@@ -8,4 +9,11 @@ cmake_install.cmake
 core
 *.pb.cc
 *.pb.h
+*.log
+*.bak
+ci_pkgname.txt
+config.h
+hmpsx-msbackend.spec
+version.h
+
 

@@ -15,7 +15,9 @@ message Request {
     STOP_BRIDGE = 7;
     START_BRIDGE_RTP_RAW = 8;
     STOP_BRIDGE_RTP_RAW = 9;
-    STOP_MEDIA = 10;
+    START_RECORD_CALL = 10;
+    STOP_RECORD_CALL = 11;
+    STOP_MEDIA = 12;
   }
 
   enum DTMFType {
@@ -32,6 +34,12 @@ message Request {
   }
 
   message StartRecord { string file = 1; }
+  message StartRecordCall { 
+    string file = 1; 
+    string session_id_b = 2;
+    int32 record_port_a = 3;
+    int32 record_port_b = 4;
+  }
 
   message StartDTMF { DTMFType type = 1; }
 
@@ -47,6 +55,7 @@ message Request {
     Play play = 8;
     StartRecord start_record = 9;
     StartDTMF start_dtmf = 10;
+    StartRecordCall start_record_call = 11;
   }
 }
 
@@ -62,7 +71,9 @@ message Response {
     NOTIFY_DTMF = 8;
     START_BRIDGE_DONE = 9;
     STOP_BRIDGE_DONE = 10;
-    STOP_MEDIA_DONE = 11;
+    START_RECORD_CALL_DONE = 11;
+    STOP_RECORD_CALL_DONE = 12;
+    STOP_MEDIA_DONE = 13;
   }
 
   message NotifyDtmf { int32 digit = 1; }
