@@ -86,4 +86,4 @@ Check proto file [hmp_backend.proto](hmp_backend.proto)
 
 # Support RTCP G729
 
- check issue #58
+ check issue #52
