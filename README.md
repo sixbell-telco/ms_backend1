@@ -86,4 +86,13 @@ Check proto file [hmp_backend.proto](hmp_backend.proto)
 
 # Support RTCP G729
 
- check issue #52
+  - check issue #52
+
+## List of stats supported
+
+### Sender Report
+
+ Check #52
+
+ * Sender's packets count
+ * Sender's octet count 
