@@ -15,5 +15,6 @@ ci_pkgname.txt
 config.h
 hmpsx-msbackend.spec
 version.h
+hmpsx_msbackend_server
 
 
