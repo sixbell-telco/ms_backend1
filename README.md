@@ -8,7 +8,9 @@ HMP backend with ```mediastreamer``` support e.g. ortp, bcg729.
  * G711u
  * G711a
 
-# Compilation
+# Compilation (Deprecated)
+
+## No cmake
 
  ```bash
 gcc -I/home/christian/Sixbell/linphone/linphone-desktop/OUTPUT/desktop/include main.c -o testPlay -L/home/christian/Sixbell/linphone/linphone-desktop/OUTPUT/desktop/lib -lmediastreamer -lortp -lbctoolbox -ldl -lpthread -lm
@@ -17,6 +19,20 @@ gcc -I/home/christian/Sixbell/linphone/linphone-desktop/OUTPUT/desktop/include m
 ```bash
  export LD_LIBRARY_PATH=/home/christian/Sixbell/linphone/linphone-desktop/OUTPUT/desktop/lib:$LD_LIBRARY_PATH
 ```
+
+## Cmake(Ubuntu 20.04)
+
+```bash
+cp CMakeLists.txt.ubuntu.2004 CMakeLists.txt
+```
+
+```bash
+cmake -DCMAKE_MODULE_PATH=$DEPLOY_DIR/share/cmake/Modules -DCMAKE_INSTALL_PREFIX=$DEPLOY_DIR -DRECURSIVE_BUILD=OFF .
+make clean
+make
+```
+
+ **Note: change link_directories and include_directories to where to deploy linphone-desktop**
 
 ## mediastreamer2
 
@@ -96,3 +112,7 @@ Check proto file [hmp_backend.proto](hmp_backend.proto)
 
  * Sender's packets count
  * Sender's octet count 
+
+### Possible stats to send or report
+
+ Check #53
