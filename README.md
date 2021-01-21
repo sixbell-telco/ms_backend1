@@ -112,3 +112,7 @@ Check proto file [hmp_backend.proto](hmp_backend.proto)
 
  * Sender's packets count
  * Sender's octet count 
+
+### Possible stats to send or report
+
+ Check #53
