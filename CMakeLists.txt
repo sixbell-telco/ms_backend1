@@ -8,6 +8,7 @@ SET( OPTIMIZER_LEVEL "1" )
 INCLUDE ( Sixbell )
 
 BUILD_REQUIRE( protobuf )
+BUILD_REQUIRE( ffmpeg OPTIONAL )
 BUILD_REQUIRE( mediastreamer )
 BUILD_REQUIRE( boost169 )
 
