@@ -18,6 +18,7 @@ message Request {
     START_RECORD_CALL = 10;
     STOP_RECORD_CALL = 11;
     STOP_MEDIA = 12;
+    MULTI_PLAY = 13;
   }
 
   enum DTMFType {
@@ -33,15 +34,23 @@ message Request {
     int32 bargein_mask = 4;
   }
 
-  message StartRecord { string file = 1; }
-  message StartRecordCall { 
-    string file = 1; 
+  message MultiPlay {
+    repeated string files = 1;
+  }
+
+  message StartRecord {
+    string file = 1;
+  }
+  message StartRecordCall {
+    string file = 1;
     string session_id_b = 2;
     int32 record_port_a = 3;
     int32 record_port_b = 4;
   }
 
-  message StartDTMF { DTMFType type = 1; }
+  message StartDTMF {
+    DTMFType type = 1;
+  }
 
   RequestType type = 1;
   string session_id = 2;
@@ -76,9 +85,13 @@ message Response {
     STOP_MEDIA_DONE = 13;
   }
 
-  message NotifyDtmf { int32 digit = 1; }
+  message NotifyDtmf {
+    int32 digit = 1;
+  }
 
-  message PlayDone { int32 bargein_digit = 1; }
+  message PlayDone {
+    int32 bargein_digit = 1;
+  }
 
   ResponseType type = 1;
   string session_id = 2;
