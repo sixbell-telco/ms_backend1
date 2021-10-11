@@ -123,6 +123,14 @@ int sync_play(Sessions &sessions,
 
         return FAIL;
     }
+    auto fplayer1{ms_factory_create_filter(factory, MS_FILE_PLAYER_ID)};
+    if (fplayer == nullptr) {
+        BOOST_LOG_TRIVIAL(error)
+            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+            << "[" << req->session_id() << "] not able to get a file player";
+
+        return FAIL;
+    }
 
     auto encoder{ms_factory_create_encoder(factory, pt->mime_type)};
     if (encoder == nullptr) {
@@ -166,50 +174,62 @@ int sync_play(Sessions &sessions,
     ms_filter_call_method(rtpsend, MS_RTP_SEND_SET_SESSION, rtp_session);
 
     auto sr{8000};
-    auto wavfile{req->play().file()};
 
-    ms_filter_call_method(fplayer, MS_FILE_PLAYER_OPEN,
-                          (void *)wavfile.c_str());
+    std::vector<std::string> wavs;
+
+    wavs.push_back(req->play().file());
+    wavs.push_back("123456.wav");
+    wavs.push_back(req->play().file());
+    wavs.push_back("4.wav");
+
     ms_filter_call_method(encoder, MS_FILTER_SET_SAMPLE_RATE, &sr);
-
-    ms_filter_call_method_noarg(fplayer, MS_FILE_PLAYER_START);
-
     ms_filter_link(fplayer, 0, encoder, 0);
     ms_filter_link(encoder, 0, rtpsend, 0);
 
-    auto val{0};
-    ms_filter_call_method(fplayer, MS_FILTER_GET_SAMPLE_RATE, &val);
+    for (auto i{0}; i < wavs.size(); ++i) {
+        ms_filter_call_method(fplayer, MS_FILE_PLAYER_OPEN,
+                              (void *)wavs[i].c_str());
 
-    BOOST_LOG_TRIVIAL(info)
-        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-        << "[" << req->session_id() << "] sample rate[" << val << "]";
+        ms_filter_call_method_noarg(fplayer, MS_FILE_PLAYER_START);
 
-    auto ticker{ms_ticker_new()};
-    if (ticker == nullptr) {
-        BOOST_LOG_TRIVIAL(error)
+        auto val{0};
+        ms_filter_call_method(fplayer, MS_FILTER_GET_SAMPLE_RATE, &val);
+
+        BOOST_LOG_TRIVIAL(info)
             << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-            << "[" << req->session_id() << "] not able to create a ticker";
+            << "[" << req->session_id() << "] sample rate[" << val << "]";
 
-        return FAIL;
+        auto ticker{ms_ticker_new()};
+        if (ticker == nullptr) {
+            BOOST_LOG_TRIVIAL(error)
+                << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+                << "[" << req->session_id() << "] not able to create a ticker";
+
+            return FAIL;
+        }
+        ms_ticker_attach(ticker, fplayer);
+        ms_filter_add_notify_callback(
+            fplayer, (MSFilterNotifyFunc)play_filter_cb, &data, TRUE);
+
+        BOOST_LOG_TRIVIAL(trace)
+            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+            << "[" << req->session_id() << "] playing[" << wavs[i] << "]";
+        {
+            std::unique_lock<std::mutex> lk(data->mx);
+            data->cv.wait(lk, [&data] { return data->ready; });
+        }
+        BOOST_LOG_TRIVIAL(trace)
+            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+            << "[" << req->session_id() << "] ended playing[" << wavs[i] << "]";
+
+        ms_ticker_detach(ticker, fplayer);
+
+        data->ready = false;
+        if (ticker != NULL) {
+            ms_ticker_destroy(ticker);
+        }
     }
-    ms_ticker_attach(ticker, fplayer);
 
-    // UserData ud;
-    ms_filter_add_notify_callback(fplayer, (MSFilterNotifyFunc)play_filter_cb,
-                                  &data, TRUE);
-    BOOST_LOG_TRIVIAL(trace)
-        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-        << "[" << req->session_id() << "] waiting...";
-    {
-        std::unique_lock<std::mutex> lk(data->mx);
-        data->cv.wait(lk, [&data] { return data->ready; });
-    }
-    BOOST_LOG_TRIVIAL(trace)
-        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-        << "[" << req->session_id() << "] cancelled play...";
-
-    ms_ticker_detach(ticker, fplayer);
-    /*destroying everything*/
     ms_filter_unlink(fplayer, 0, encoder, 0);
     ms_filter_unlink(encoder, 0, rtpsend, 0);
 
@@ -224,9 +244,6 @@ int sync_play(Sessions &sessions,
     }
     if (rtpsend != nullptr) {
         ms_filter_destroy(rtpsend);
-    }
-    if (ticker != NULL) {
-        ms_ticker_destroy(ticker);
     }
 
     sessions.erase(req->session_id());
