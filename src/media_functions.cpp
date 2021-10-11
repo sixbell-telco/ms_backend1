@@ -391,20 +391,15 @@ int sync_multi_play(Sessions &sessions,
 
     auto sr{8000};
 
-    std::vector<std::string> wavs;
-
-    wavs.push_back(req->play().file());
-    wavs.push_back("123456.wav");
-    wavs.push_back(req->play().file());
-    wavs.push_back("4.wav");
+    auto files{req->multi_play().files()};
 
     ms_filter_call_method(encoder, MS_FILTER_SET_SAMPLE_RATE, &sr);
     ms_filter_link(fplayer, 0, encoder, 0);
     ms_filter_link(encoder, 0, rtpsend, 0);
 
-    for (auto i{0}; i < wavs.size(); ++i) {
+    for (auto i{0}; i < files.size(); ++i) {
         ms_filter_call_method(fplayer, MS_FILE_PLAYER_OPEN,
-                              (void *)wavs[i].c_str());
+                              (void *)files[i].c_str());
 
         ms_filter_call_method_noarg(fplayer, MS_FILE_PLAYER_START);
 
@@ -429,14 +424,15 @@ int sync_multi_play(Sessions &sessions,
 
         BOOST_LOG_TRIVIAL(trace)
             << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-            << "[" << req->session_id() << "] playing[" << wavs[i] << "]";
+            << "[" << req->session_id() << "] playing[" << files[i] << "]";
         {
             std::unique_lock<std::mutex> lk(data->mx);
             data->cv.wait(lk, [&data] { return data->ready; });
         }
         BOOST_LOG_TRIVIAL(trace)
             << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-            << "[" << req->session_id() << "] ended playing[" << wavs[i] << "]";
+            << "[" << req->session_id() << "] ended playing[" << files[i]
+            << "]";
 
         ms_ticker_detach(ticker, fplayer);
 
