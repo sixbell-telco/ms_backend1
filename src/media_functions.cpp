@@ -398,6 +398,15 @@ int sync_multi_play(Sessions &sessions,
     ms_filter_link(fplayer, 0, encoder, 0);
     ms_filter_link(encoder, 0, rtpsend, 0);
 
+    auto ticker{ms_ticker_new()};
+    if (ticker == nullptr) {
+        BOOST_LOG_TRIVIAL(error)
+            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+            << "[" << req->session_id() << "] not able to create a ticker";
+
+        return FAIL;
+    }
+    ms_ticker_attach(ticker, fplayer);
     for (auto i{0}; i < files.size(); ++i) {
         ms_filter_call_method(fplayer, MS_FILE_PLAYER_OPEN,
                               (void *)files[i].c_str());
@@ -411,15 +420,6 @@ int sync_multi_play(Sessions &sessions,
             << "[" << static_cast<const char *>(__FUNCTION__) << "]"
             << "[" << req->session_id() << "] sample rate[" << val << "]";
 
-        auto ticker{ms_ticker_new()};
-        if (ticker == nullptr) {
-            BOOST_LOG_TRIVIAL(error)
-                << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-                << "[" << req->session_id() << "] not able to create a ticker";
-
-            return FAIL;
-        }
-        ms_ticker_attach(ticker, fplayer);
         ms_filter_add_notify_callback(
             fplayer, (MSFilterNotifyFunc)play_filter_cb, &data, TRUE);
 
@@ -435,15 +435,12 @@ int sync_multi_play(Sessions &sessions,
             << "[" << req->session_id() << "] ended playing[" << files[i]
             << "]";
 
-        ms_ticker_detach(ticker, fplayer);
-
         data->ready = false;
-        if (ticker != NULL) {
+        /*if (ticker != NULL) {
             ms_ticker_destroy(ticker);
-        }
-
-        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+        }*/
     }
+    ms_ticker_detach(ticker, fplayer);
 
     ms_filter_unlink(fplayer, 0, encoder, 0);
     ms_filter_unlink(encoder, 0, rtpsend, 0);
