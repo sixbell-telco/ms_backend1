@@ -2,6 +2,7 @@
 #include "media_functions.hpp"
 
 #include <boost/log/trivial.hpp>
+#include <chrono>
 #include <thread>
 
 #include "RTPPayload.hpp"
@@ -440,6 +441,8 @@ int sync_multi_play(Sessions &sessions,
         if (ticker != NULL) {
             ms_ticker_destroy(ticker);
         }
+
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
     }
 
     ms_filter_unlink(fplayer, 0, encoder, 0);
