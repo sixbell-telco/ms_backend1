@@ -182,9 +182,10 @@ void MediaProxy::prepare_response(
 
             BOOST_LOG_TRIVIAL(trace)
                 << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-                << "[" << req->session_id() << "]start Playing to ip["
+                << "[" << req->session_id() << "]start MultiPlaying to ip["
                 << req->ip_remote() << "] port[" << portRemote
-                << "] from file size[" << req->multi_play().files_size() << "]";
+                << "] from file size[" << req->multi_play().files().size()
+                << "]";
 
             net_async_multi_play(sessions, req, _factory, _socket);
 
