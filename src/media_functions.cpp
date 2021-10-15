@@ -439,6 +439,9 @@ int sync_multi_play(Sessions &sessions,
         /*if (ticker != NULL) {
             ms_ticker_destroy(ticker);
         }*/
+        if (data->stopMedia) {
+            break;
+        }
     }
     ms_ticker_detach(ticker, fplayer);
 
@@ -609,6 +612,7 @@ void sync_stop_media(Sessions &sessions,
         << sessions.exist(req->session_id()) << "]";
 
     auto &data = sessions.get(req->session_id());
+    data->stopMedia = true;
     auto resourceID = data->resourceID;
 
     BOOST_LOG_TRIVIAL(info)
