@@ -16,5 +16,5 @@ config.h
 hmpsx-msbackend.spec
 version.h
 hmpsx_msbackend_server
-
-
+*.plist
+.cache/

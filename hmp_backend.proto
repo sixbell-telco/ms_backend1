@@ -3,6 +3,8 @@ syntax = "proto3";
 
 package hmp_backend;
 
+option go_package = "gitlab.com/sixbell/productos/hmp/hmp_backend_load_tester";
+
 message Request {
   enum RequestType {
     NO_OP = 0;
@@ -18,12 +20,21 @@ message Request {
     START_RECORD_CALL = 10;
     STOP_RECORD_CALL = 11;
     STOP_MEDIA = 12;
+    START_BRIDGE_RFC2833 = 13;
+    START_FAX_CED_DETECTION = 14;
+    STOP_FAX_CED_DETECTION = 15;
+    SEND_DTMF = 16;
+    MULTI_PLAY = 17;
   }
 
   enum DTMFType {
     NO_BARGEIN = 0;
     INBAND = 1;
     RFC2833 = 2;
+  }
+
+  message MultiPlay {
+    repeated string files = 1;
   }
 
   message Play {
@@ -33,15 +44,28 @@ message Request {
     int32 bargein_mask = 4;
   }
 
-  message StartRecord { string file = 1; }
-  message StartRecordCall { 
-    string file = 1; 
+  message SendDTMF {
+    string digits = 1;
+  }
+
+  message StartRecord {
+    string file = 1;
+  }
+  message StartRecordCall {
+    string file = 1;
     string session_id_b = 2;
     int32 record_port_a = 3;
     int32 record_port_b = 4;
+    int32 payload_type_b = 5;
   }
 
-  message StartDTMF { DTMFType type = 1; }
+  message StartDTMF {
+    DTMFType type = 1;
+  }
+
+  message StartBridge {
+    int32 source_sink_port = 1;
+  }
 
   RequestType type = 1;
   string session_id = 2;
@@ -56,6 +80,9 @@ message Request {
     StartRecord start_record = 9;
     StartDTMF start_dtmf = 10;
     StartRecordCall start_record_call = 11;
+    SendDTMF send_dtmf = 12;
+    StartBridge start_bridge = 13;
+    MultiPlay multi_play = 14;
   }
 }
 
@@ -74,11 +101,24 @@ message Response {
     START_RECORD_CALL_DONE = 11;
     STOP_RECORD_CALL_DONE = 12;
     STOP_MEDIA_DONE = 13;
+    START_FAX_CED_DETECTION_DONE = 14;
+    START_CED_DETECTION_DONE = 15;
+    STOP_CED_DETECTION_DONE = 16;
+    SEND_DTMF_DONE = 17;
+    SEND_DTMF_ERROR = 18;
   }
 
-  message NotifyDtmf { int32 digit = 1; }
+  message NotifyDtmf {
+    int32 digit = 1;
+  }
 
-  message PlayDone { int32 bargein_digit = 1; }
+  message PlayDone {
+    int32 bargein_digit = 1;
+  }
+
+  message CEDDetectionDone {
+    int32 result = 1;
+  }
 
   ResponseType type = 1;
   string session_id = 2;
@@ -86,5 +126,6 @@ message Response {
   oneof operation {
     NotifyDtmf notify_dtmf = 3;
     PlayDone play_done = 4;
+    CEDDetectionDone ced_done = 5;
   }
 }

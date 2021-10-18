@@ -1,21 +1,24 @@
 #ifndef __MEDIA_FUNCTIONS_IFOJIEORIJFEOIRFJ__
 #define __MEDIA_FUNCTIONS_IFOJIEORIJFEOIRFJ__
 
-#include "Sessions.hpp"
-#include "hmp_backend.pb.h"
-
 #include <mediastreamer2/mscommon.h>
 #include <mediastreamer2/msfileplayer.h>
 #include <mediastreamer2/msrtp.h>
 #include <mediastreamer2/msticker.h>
-
 #include <ortp/rtpsession.h>
 
 #include <boost/asio.hpp>
 
+#include "Sessions.hpp"
+#include "hmp_backend.pb.h"
+
 void net_async_play(Sessions &sessions,
                     const std::shared_ptr<hmp_backend::Request> &req,
                     MSFactory *factory, boost::asio::ip::tcp::socket &socket);
+void net_async_multi_play(Sessions &sessions,
+                          const std::shared_ptr<hmp_backend::Request> &req,
+                          MSFactory *factory,
+                          boost::asio::ip::tcp::socket &socket);
 void net_async_start_dtmf_rfc2833(
     Sessions &sessions, const std::shared_ptr<hmp_backend::Request> &req,
     MSFactory *factory, boost::asio::ip::tcp::socket &socket);
@@ -23,9 +26,16 @@ void net_async_start_dtmf_rfc2833(
 void net_sync_play(Sessions &sessions,
                    const std::shared_ptr<hmp_backend::Request> &req,
                    MSFactory *factory, boost::asio::ip::tcp::socket &socket);
+void net_sync_multi_play(Sessions &sessions,
+                         const std::shared_ptr<hmp_backend::Request> &req,
+                         MSFactory *factory,
+                         boost::asio::ip::tcp::socket &socket);
 int sync_play(Sessions &sessions,
               const std::shared_ptr<hmp_backend::Request> &req,
               MSFactory *factory);
+int sync_multi_play(Sessions &sessions,
+                    const std::shared_ptr<hmp_backend::Request> &req,
+                    MSFactory *factory);
 
 int sync_start_dtmf_rfc2833(Sessions &sessions,
                             const std::shared_ptr<hmp_backend::Request> &req,

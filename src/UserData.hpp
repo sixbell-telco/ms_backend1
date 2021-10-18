@@ -10,6 +10,7 @@ struct UserData {
 
     std::string resourceID{"-1"};
     bool ready{false};
+    bool stopMedia{false};
     boost::asio::ip::tcp::socket *socket{nullptr};
 };
 
