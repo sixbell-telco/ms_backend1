@@ -19,9 +19,6 @@ void net_async_multi_play(Sessions &sessions,
                           const std::shared_ptr<hmp_backend::Request> &req,
                           MSFactory *factory,
                           boost::asio::ip::tcp::socket &socket);
-void net_async_start_dtmf_rfc2833(
-    Sessions &sessions, const std::shared_ptr<hmp_backend::Request> &req,
-    MSFactory *factory, boost::asio::ip::tcp::socket &socket);
 
 void net_sync_play(Sessions &sessions,
                    const std::shared_ptr<hmp_backend::Request> &req,
@@ -36,17 +33,6 @@ int sync_play(Sessions &sessions,
 int sync_multi_play(Sessions &sessions,
                     const std::shared_ptr<hmp_backend::Request> &req,
                     MSFactory *factory);
-
-int sync_start_dtmf_rfc2833(Sessions &sessions,
-                            const std::shared_ptr<hmp_backend::Request> &req,
-                            MSFactory *factory,
-                            boost::asio::ip::tcp::socket &socket);
-void net_sync_stop_dtmf(Sessions &sessions,
-                        const std::shared_ptr<hmp_backend::Request> &req,
-                        MSFactory *factory,
-                        boost::asio::ip::tcp::socket &socket);
-void sync_stop_dtmf(Sessions &sessions,
-                    const std::shared_ptr<hmp_backend::Request> &req);
 
 void net_sync_stop_media(Sessions &sessions,
                          const std::shared_ptr<hmp_backend::Request> &req,
