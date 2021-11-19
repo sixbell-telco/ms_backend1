@@ -6,8 +6,6 @@
 #include <condition_variable>
 #include <fstream>
 
-#include "media_functions_bargein.hpp"
-
 MediaProxy::MediaProxy(boost::asio::io_service &service)
     : _socket(service), _write_strand(service) {
     ortp_init();
