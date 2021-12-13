@@ -1,7 +1,7 @@
 include:
-  - project: sixbell/componentes/sixdevel
+  - project: "sixbell/componentes/sixdevel"
     ref: develop
-    file: /ci-templates/build-rpm.yml
+    file: "/ci-templates/build-rpm.yml"
 
 variables:
   USE_EPEL: "yes"
@@ -13,26 +13,19 @@ stages:
   - unit tests
   - publish pages
   - make rpm
-  - update repository
+  - update dependents
   - build docker
-  - integration
 
 dependencies:
   extends: .get_dependencies
-  #base_docker-el6-x86_64:
-  #  extends: .build_base_docker
-  #  variables:
-  #    CI_OS: el6
-  #    CI_ARCH: x86_64
-  #    EXTRA_REPO: "sixbell-gst*"
 
-base_docker-el7-x86_64:
+base_docker:el7-x86_64:
   extends: .build_base_docker
   variables:
     CI_OS: el7
     CI_ARCH: x86_64
 
-base_docker-el8-x86_64:
+base_docker:el8-x86_64:
   extends: .build_base_docker
   variables:
     CI_OS: el8
@@ -42,109 +35,89 @@ static_analysis:
   extends: .static-analysis
   image: $CI_REGISTRY_IMAGE/base-$CI_OS:$CI_ARCH
 
-  #acceptance_tests_minimal:
-  #  extends: .unittest
-  #  image: $CI_REGISTRY_IMAGE/base-$CI_OS:$CI_ARCH
-  #  variables:
-  #    TEST_CMD: ./ci_test.sh
-  #  rules:
-  #    - if: $CI_COMMIT_TAG
-  #      when: never
-  #    - if: $CI_COMMIT_REF_NAME =~ /^release\/.*$/
-  #      when: never
-  #    - if: $CI_COMMIT_REF_NAME == "develop"
-  #      when: never
-  #    - when: always
-  #
-  #acceptance_tests_full:
-  #  extends: .unittest
-  #  image: $CI_REGISTRY_IMAGE/base-$CI_OS:$CI_ARCH
-  #  variables:
-  #    TEST_CMD: ./ci_test_full.sh
-  #  rules:
-  #    - if: $CI_COMMIT_TAG
-  #      when: on_success
-  #    - if: $CI_COMMIT_REF_NAME =~ /^release\/.*$/
-  #      when: on_success
-  #    - if: $CI_COMMIT_REF_NAME == "develop"
-  #      when: on_success
-  #rpm-el6-x86_64:
-  #  extends: .build_rpm
-  #  variables:
-  #    CI_OS: el6
-  #    CI_ARCH: x86_64
-  #  image: $CI_REGISTRY_IMAGE/base-$CI_OS:$CI_ARCH
-  #  before_script:
-  #    - yum-config-manager --enable sixbell-gstreamer
+# unit_tests:
+#   image: registry.gitlab.com/sixbell/componentes/sixdevel/devtools/el7:x86_64
+#   stage: unit tests
+#   tags:
+#     - sixbell_docker
+#   script:
+#     - cd utst
+#     - cmake .
+#     - make clean
+#     - make
+#     - ./runTests
+#   rules:
+#     - when: on_success
 
-rpm-el7-x86_64:
-  extends: .build_rpm
-  variables:
-    CI_OS: el7
-    CI_ARCH: x86_64
-  image: $CI_REGISTRY_IMAGE/base-$CI_OS:$CI_ARCH
-
-rpm-el8-x86_64:
-  extends: .build_rpm
-  variables:
-    CI_OS: el8
-    CI_ARCH: x86_64
-  image: $CI_REGISTRY_IMAGE/base-$CI_OS:$CI_ARCH
-
-  #docker-el6-x86_64:
-  #  extends: .build_docker
-  #  variables:
-  #    CI_OS: el6
-  #    CI_ARCH: x86_64
-  #    BASEIMAGE: $CI_REGISTRY_IMAGE/base-$CI_OS:$CI_ARCH
-  #    DOCKER_TAG: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_SLUG-$CI_OS:$CI_ARCH
-  #  rules:
-  #    - if: $CI_COMMIT_TAG
-  #      when: on_success
-  #    - if: $CI_COMMIT_REF_NAME =~ /^release\/.*$/
-  #      when: on_success
-  #    - if: $CI_COMMIT_REF_NAME == "develop"
-  #      when: on_success
-  #
-docker-el7-x86_64:
-  extends: .build_docker
-  variables:
-    CI_OS: el7
-    CI_ARCH: x86_64
-    BASEIMAGE: $CI_REGISTRY_IMAGE/base-$CI_OS:$CI_ARCH
-    DOCKER_TAG: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_SLUG-$CI_OS:$CI_ARCH
-  rules:
-    - if: $CI_COMMIT_TAG
-      when: on_success
-    - if: $CI_COMMIT_REF_NAME =~ /^release\/.*$/
-      when: on_success
-    - if: $CI_COMMIT_REF_NAME == "develop"
-      when: on_success
-
-docker-el8-x86_64:
-  extends: .build_docker
-  variables:
-    CI_OS: el8
-    CI_ARCH: x86_64
-    BASEIMAGE: $CI_REGISTRY_IMAGE/base-$CI_OS:$CI_ARCH
-    DOCKER_TAG: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_SLUG-$CI_OS:$CI_ARCH
-  rules:
-    - if: $CI_COMMIT_TAG
-      when: on_success
-    - if: $CI_COMMIT_REF_NAME =~ /^release\/.*$/
-      when: on_success
-    - if: $CI_COMMIT_REF_NAME == "develop"
-      when: on_success
-# integration tests:
-#   stage: integration
-#   trigger:
-#     project: sixbell/productos/hmp/integration
-#     strategy: depend
-#     branch: develop
+# acceptance_tests:minimal:
+#   extends: .unittest
+#   stage: acceptance tests
+#   image: $CI_REGISTRY_IMAGE/base-$CI_OS:$CI_ARCH
+#   variables:
+#     TEST_CMD: ./ci_test.sh
 #   rules:
 #     - if: $CI_COMMIT_TAG
-#       when: always
+#       when: never
 #     - if: $CI_COMMIT_REF_NAME =~ /^release\/.*$/
-#       when: always
+#       when: never
 #     - if: $CI_COMMIT_REF_NAME == "develop"
-#       when: always
+#       when: never
+#     - when: on_success
+
+# acceptance_tests:full:
+#   extends: .unittest
+#   stage: acceptance tests
+#   image: $CI_REGISTRY_IMAGE/base-$CI_OS:$CI_ARCH
+#   variables:
+#     TEST_CMD: ./ci_test_full.sh
+#   rules:
+#     - if: $CI_COMMIT_TAG
+#       when: on_success
+#     - if: $CI_COMMIT_REF_NAME =~ /^release\/.*$/
+#       when: on_success
+#     - if: $CI_COMMIT_REF_NAME == "develop"
+#       when: on_success
+
+build_rpm:el7-x86_64:
+  extends: .build_rpm
+  image: $CI_REGISTRY_IMAGE/base-$CI_OS:$CI_ARCH
+  variables:
+    CI_OS: el7
+    CI_ARCH: x86_64
+
+build_rpm:el8-x86_64:
+  extends: .build_rpm
+  image: $CI_REGISTRY_IMAGE/base-$CI_OS:$CI_ARCH
+  variables:
+    CI_OS: el8
+    CI_ARCH: x86_64
+
+docker:el7-x86_64:
+  extends: .build_docker
+  variables:
+    CI_OS: el7
+    CI_ARCH: x86_64
+    BASEIMAGE: $CI_REGISTRY_IMAGE/base-$CI_OS:$CI_ARCH
+    DOCKER_TAG: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_SLUG-$CI_OS:$CI_ARCH
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: on_success
+    - if: $CI_COMMIT_REF_NAME =~ /^release\/.*$/
+      when: on_success
+    - if: $CI_COMMIT_REF_NAME == "develop"
+      when: on_success
+
+docker:el8-x86_64:
+  extends: .build_docker
+  variables:
+    CI_OS: el8
+    CI_ARCH: x86_64
+    BASEIMAGE: $CI_REGISTRY_IMAGE/base-$CI_OS:$CI_ARCH
+    DOCKER_TAG: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_SLUG-$CI_OS:$CI_ARCH
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: on_success
+    - if: $CI_COMMIT_REF_NAME =~ /^release\/.*$/
+      when: on_success
+    - if: $CI_COMMIT_REF_NAME == "develop"
+      when: on_success

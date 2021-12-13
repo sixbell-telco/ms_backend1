@@ -1,32 +1,27 @@
 [
 {
   "directory": "/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend",
-  "command": "/usr/bin/c++  -DBITS_64 -DBOOST_LOG_DYN_LINK -DLinux -I/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend -I/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/include -I/home/christian/Sixbell/develop/deploy/include   -O1  -g -ggdb -std=gnu++14 -fno-omit-frame-pointer   -pthread -o CMakeFiles/hmpsx_msbackend_server.dir/src/main.cpp.o -c /home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/src/main.cpp",
+  "command": "/usr/bin/c++ -DBITS_64 -DBOOST_LOG_DYN_LINK -DLinux -I/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend -I/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/include -I/home/christian/Sixbell/develop/deploy/include -I/home/christian/Sixbell/linphone-desktop/build/linphone-sdk/desktop/include  -fno-omit-frame-pointer  -O1  -g -ggdb -std=gnu++14 -fno-omit-frame-pointer -pthread -o CMakeFiles/hmpsx_msbackend_server.dir/src/main.cpp.o -c /home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/src/main.cpp",
   "file": "/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/src/main.cpp"
 },
 {
   "directory": "/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend",
-  "command": "/usr/bin/c++  -DBITS_64 -DBOOST_LOG_DYN_LINK -DLinux -I/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend -I/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/include -I/home/christian/Sixbell/develop/deploy/include   -O1  -g -ggdb -std=gnu++14 -fno-omit-frame-pointer   -pthread -o CMakeFiles/hmpsx_msbackend_server.dir/src/MediaProxy.cpp.o -c /home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/src/MediaProxy.cpp",
+  "command": "/usr/bin/c++ -DBITS_64 -DBOOST_LOG_DYN_LINK -DLinux -I/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend -I/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/include -I/home/christian/Sixbell/develop/deploy/include -I/home/christian/Sixbell/linphone-desktop/build/linphone-sdk/desktop/include  -fno-omit-frame-pointer  -O1  -g -ggdb -std=gnu++14 -fno-omit-frame-pointer -pthread -o CMakeFiles/hmpsx_msbackend_server.dir/src/MediaProxy.cpp.o -c /home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/src/MediaProxy.cpp",
   "file": "/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/src/MediaProxy.cpp"
 },
 {
   "directory": "/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend",
-  "command": "/usr/bin/c++  -DBITS_64 -DBOOST_LOG_DYN_LINK -DLinux -I/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend -I/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/include -I/home/christian/Sixbell/develop/deploy/include   -O1  -g -ggdb -std=gnu++14 -fno-omit-frame-pointer   -pthread -o CMakeFiles/hmpsx_msbackend_server.dir/src/media_functions.cpp.o -c /home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/src/media_functions.cpp",
+  "command": "/usr/bin/c++ -DBITS_64 -DBOOST_LOG_DYN_LINK -DLinux -I/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend -I/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/include -I/home/christian/Sixbell/develop/deploy/include -I/home/christian/Sixbell/linphone-desktop/build/linphone-sdk/desktop/include  -fno-omit-frame-pointer  -O1  -g -ggdb -std=gnu++14 -fno-omit-frame-pointer -pthread -o CMakeFiles/hmpsx_msbackend_server.dir/src/media_functions.cpp.o -c /home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/src/media_functions.cpp",
   "file": "/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/src/media_functions.cpp"
 },
 {
   "directory": "/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend",
-  "command": "/usr/bin/c++  -DBITS_64 -DBOOST_LOG_DYN_LINK -DLinux -I/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend -I/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/include -I/home/christian/Sixbell/develop/deploy/include   -O1  -g -ggdb -std=gnu++14 -fno-omit-frame-pointer   -pthread -o CMakeFiles/hmpsx_msbackend_server.dir/src/media_functions_bargein.cpp.o -c /home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/src/media_functions_bargein.cpp",
-  "file": "/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/src/media_functions_bargein.cpp"
-},
-{
-  "directory": "/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend",
-  "command": "/usr/bin/c++  -DBITS_64 -DBOOST_LOG_DYN_LINK -DLinux -I/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend -I/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/include -I/home/christian/Sixbell/develop/deploy/include   -O1  -g -ggdb -std=gnu++14 -fno-omit-frame-pointer   -pthread -o CMakeFiles/hmpsx_msbackend_server.dir/src/callbacks.cpp.o -c /home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/src/callbacks.cpp",
+  "command": "/usr/bin/c++ -DBITS_64 -DBOOST_LOG_DYN_LINK -DLinux -I/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend -I/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/include -I/home/christian/Sixbell/develop/deploy/include -I/home/christian/Sixbell/linphone-desktop/build/linphone-sdk/desktop/include  -fno-omit-frame-pointer  -O1  -g -ggdb -std=gnu++14 -fno-omit-frame-pointer -pthread -o CMakeFiles/hmpsx_msbackend_server.dir/src/callbacks.cpp.o -c /home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/src/callbacks.cpp",
   "file": "/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/src/callbacks.cpp"
 },
 {
   "directory": "/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend",
-  "command": "/usr/bin/c++  -DBITS_64 -DBOOST_LOG_DYN_LINK -DLinux -I/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend -I/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/include -I/home/christian/Sixbell/develop/deploy/include   -O1  -g -ggdb -std=gnu++14 -fno-omit-frame-pointer   -pthread -o CMakeFiles/hmpsx_msbackend_server.dir/hmp_backend.pb.cc.o -c /home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/hmp_backend.pb.cc",
+  "command": "/usr/bin/c++ -DBITS_64 -DBOOST_LOG_DYN_LINK -DLinux -I/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend -I/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/include -I/home/christian/Sixbell/develop/deploy/include -I/home/christian/Sixbell/linphone-desktop/build/linphone-sdk/desktop/include  -fno-omit-frame-pointer  -O1  -g -ggdb -std=gnu++14 -fno-omit-frame-pointer -pthread -o CMakeFiles/hmpsx_msbackend_server.dir/hmp_backend.pb.cc.o -c /home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/hmp_backend.pb.cc",
   "file": "/home/christian/Sixbell/gitlab/sixbell/productos/hmp/ms_backend/hmp_backend.pb.cc"
 }
 ]

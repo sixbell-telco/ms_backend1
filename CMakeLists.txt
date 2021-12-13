@@ -8,6 +8,7 @@ SET( OPTIMIZER_LEVEL "1" )
 INCLUDE ( Sixbell )
 
 BUILD_REQUIRE( protobuf )
+BUILD_REQUIRE( ffmpeg OPTIONAL )
 BUILD_REQUIRE( mediastreamer )
 BUILD_REQUIRE( boost169 )
 
@@ -41,7 +42,6 @@ SIXADD_EXE( hmpsx_msbackend_server
   src/main.cpp
   src/MediaProxy.cpp
   src/media_functions.cpp
-  src/media_functions_bargein.cpp
   src/callbacks.cpp
   hmp_backend.pb.cc
 )
