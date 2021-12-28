@@ -8,6 +8,8 @@
 #include "RTPPayload.hpp"
 #include "UserData.hpp"
 #include "callbacks.hpp"
+#include "mediastreamer2/msfileplayer.h"
+#include "mediastreamer2/msfilter.h"
 #include "ortp/rtpsession.h"
 #include "packedmessage.h"
 
@@ -411,15 +413,23 @@ int sync_multi_play(Sessions &sessions,
             << "[" << static_cast<const char *>(__FUNCTION__) << "]"
             << "[" << req->session_id() << "] sample rate[" << val << "]";
 
+        data->numberOfEof = i + 1;
+
         ms_filter_add_notify_callback(
-            fplayer, (MSFilterNotifyFunc)play_filter_cb, &data, TRUE);
+            fplayer, (MSFilterNotifyFunc)multiplay_filter_cb, &data, TRUE);
 
         BOOST_LOG_TRIVIAL(trace)
             << "[" << static_cast<const char *>(__FUNCTION__) << "]"
             << "[" << req->session_id() << "] playing[" << files[i] << "]";
         {
             std::unique_lock<std::mutex> lk(data->mx);
+            BOOST_LOG_TRIVIAL(info)
+                << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+                << "[" << data->resourceID << "] waiting.....";
             data->cv.wait(lk, [&data] { return data->ready; });
+            BOOST_LOG_TRIVIAL(info)
+                << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+                << "[" << data->resourceID << "] releasing.....";
         }
         BOOST_LOG_TRIVIAL(trace)
             << "[" << static_cast<const char *>(__FUNCTION__) << "]"
@@ -427,6 +437,8 @@ int sync_multi_play(Sessions &sessions,
             << "]";
 
         data->ready = false;
+        data->eofCounter = 0;
+
         /*if (ticker != NULL) {
             ms_ticker_destroy(ticker);
         }*/

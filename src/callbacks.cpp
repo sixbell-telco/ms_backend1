@@ -16,16 +16,12 @@ void play_filter_cb(void *ud, MSFilter *f, unsigned int event,
     auto userDataP{static_cast<std::shared_ptr<UserData> *>(ud)};
     auto userData{*userDataP};
 
-    BOOST_LOG_TRIVIAL(info)
-        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-        << "[" << userData->resourceID << "] Receiving something 1[" << event
-        << "] userData[" << userData << "]";
-
     switch (event) {
         case MS_FILE_PLAYER_EOF: {
             BOOST_LOG_TRIVIAL(info)
                 << "[" << static_cast<const char *>(__FUNCTION__) << "]"
                 << "[" << userData->resourceID << "] MS_FILE_PLAYER_EOF";
+
             {
                 std::unique_lock<std::mutex> lk(userData->mx);
                 userData->ready = true;
@@ -35,10 +31,45 @@ void play_filter_cb(void *ud, MSFilter *f, unsigned int event,
             break;
         } break;
         default: {
-            BOOST_LOG_TRIVIAL(error)
+            /*BOOST_LOG_TRIVIAL(error)
                 << "[" << static_cast<const char *>(__FUNCTION__) << "]"
                 << "[" << userData->resourceID << "] Event not recognized["
-                << event << "]";
+                << event << "]";*/
+        }
+    }
+}
+
+void multiplay_filter_cb(void *ud, MSFilter *f, unsigned int event,
+                         void *eventdata) {
+    auto userDataP{static_cast<std::shared_ptr<UserData> *>(ud)};
+    auto userData{*userDataP};
+
+    switch (event) {
+        case MS_FILE_PLAYER_EOF: {
+            ++userData->eofCounter;
+            BOOST_LOG_TRIVIAL(info)
+                << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+                << "[" << userData->resourceID << "] MS_FILE_PLAYER_EOF ready["
+                << userData->ready << "] numberOfEof[" << userData->numberOfEof
+                << "] eofCounter[" << userData->eofCounter << "]";
+
+            if ((!userData->ready) &&
+                (userData->numberOfEof == userData->eofCounter)) {
+                std::unique_lock<std::mutex> lk(userData->mx);
+                userData->ready = true;
+                BOOST_LOG_TRIVIAL(info)
+                    << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+                    << "[" << userData->resourceID << "] notifying.....";
+                userData->cv.notify_one();
+            }
+
+            break;
+        } break;
+        default: {
+            /*BOOST_LOG_TRIVIAL(error)
+                << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+                << "[" << userData->resourceID << "] Event not recognized["
+                << event << "]";*/
         }
     }
 }
