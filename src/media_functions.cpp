@@ -113,24 +113,14 @@ int sync_play(Sessions &sessions,
             break;
         }
 
-        case RTPPayload::G711A: {
-            rtp_profile_set_payload(&rtp_profile, req->payload_type(),
-                                    &payload_type_pcma8000);
-            break;
-        }
-
-        case RTPPayload::G711U: {
-            rtp_profile_set_payload(&rtp_profile, req->payload_type(),
-                                    &payload_type_pcmu8000);
-            break;
-        }
-
-        case RTPPayload::RFC2833: {
+        default: {
             BOOST_LOG_TRIVIAL(error)
                 << "[" << static_cast<const char *>(__FUNCTION__) << "]"
                 << "[" << req->session_id()
-                << "]RFC2833 type of paylod not compatible with play operation";
-            break;
+                << "] this backend does not support codec["
+                << static_cast<int>(p) << "]";
+
+            return FAIL;
         }
     }
 
@@ -292,24 +282,14 @@ int sync_multi_play(Sessions &sessions,
             break;
         }
 
-        case RTPPayload::G711A: {
-            rtp_profile_set_payload(&rtp_profile, req->payload_type(),
-                                    &payload_type_pcma8000);
-            break;
-        }
-
-        case RTPPayload::G711U: {
-            rtp_profile_set_payload(&rtp_profile, req->payload_type(),
-                                    &payload_type_pcmu8000);
-            break;
-        }
-
-        case RTPPayload::RFC2833: {
+        default: {
             BOOST_LOG_TRIVIAL(error)
                 << "[" << static_cast<const char *>(__FUNCTION__) << "]"
                 << "[" << req->session_id()
-                << "]RFC2833 type of paylod not compatible with play operation";
-            break;
+                << "] this backend does not support codec["
+                << static_cast<int>(p) << "]";
+
+            return FAIL;
         }
     }
 
