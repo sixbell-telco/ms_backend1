@@ -30,9 +30,21 @@ int main(int argc, char *argv[]) {
     po::options_description desc("Allowed options");
     desc.add_options()("help", "produce help message")(
         "port", po::value<int>(),
-        "port where the server will be listening, default - 4448")(
-        "ip", po::value<std::string>(),
-        "ip where the server will be listening, default - 127.0.0.1");
+        "port where the server will be listening, "
+        "default - 4448")("ip", po::value<std::string>(),
+                          "ip where the server will be "
+                          "listening, default - "
+                          "127.0.0.1")("rxThreads", po::value<int>(),
+                                       "set the number "
+                                       "of threads "
+                                       "used to "
+                                       "receive "
+                                       "incoming "
+                                       "connections, "
+                                       "default "
+                                       " - number of "
+                                       "cores of the "
+                                       "machine");
 
     po::variables_map vm;
     po::store(po::parse_command_line(argc, argv, desc), vm);
@@ -75,6 +87,23 @@ int main(int argc, char *argv[]) {
             << "ip was not specified, default[" << ip << "]";
     }
 
+    auto rxThreads{-1};
+    if (vm.count("rxThreads") != 0) {
+        rxThreads = vm["rxThreads"].as<int>();
+
+        BOOST_LOG_TRIVIAL(info)
+            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+            << "reception threads number was set to[" << rxThreads << "]";
+    } else {
+        rxThreads = std::thread::hardware_concurrency();
+
+        BOOST_LOG_TRIVIAL(info)
+            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+            << "reception thread's number was not specified, "
+               "using hardware automatic detection["
+            << rxThreads << "]";
+    }
+
     init_logging(port);
 
     /* BOOST_LOG_TRIVIAL(trace) << "This is an informational severity message";
@@ -85,13 +114,6 @@ int main(int argc, char *argv[]) {
     BOOST_LOG_TRIVIAL(fatal) << "This is an informational severity message";*/
 
     try {
-        auto rxThreads = std::thread::hardware_concurrency();
-        BOOST_LOG_TRIVIAL(info)
-            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-            << "reception thread's number was not specified, "
-               "using hardware automatic detection["
-            << rxThreads << "]";
-
         AsioGenericServer<MediaProxy> server(rxThreads);
 
         server.start(ip, port);
