@@ -43,6 +43,7 @@ SIXADD_EXE( hmpsx_msbackend_server
   src/MediaProxy.cpp
   src/media_functions.cpp
   src/callbacks.cpp
+  src/Sessions.cpp
   hmp_backend.pb.cc
 )
 
