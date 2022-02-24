@@ -17,11 +17,6 @@ class Sessions {
     friend std::shared_ptr<UserData>& session_factory(Sessions& sessions,
                                                       const std::string& id);
 
-    /*void add(std::string key) {
-        std::lock_guard<std::mutex> guard(m_);
-        sessions_.emplace(key, std::make_shared<UserData>());
-    }*/
-
     void erase(std::string key) {
         std::lock_guard<std::mutex> guard(m_);
         sessions_.erase(key);
@@ -41,21 +36,32 @@ class Sessions {
         return true;
     }
 
+    void releasing(const std::string key) {
+        std::lock_guard<std::mutex> guard(m_);
+        semaphores_[key] = false;
+    }
+
+    bool isReleasing(const std::string key) {
+        std::lock_guard<std::mutex> guard(m_);
+        return semaphores_[key];
+    }
+
    private:
     bool unsafeExist(const std::string id) {
-        // if (semaphores_[id] != false) {
-        if (sessions_.find(id) == sessions_.end()) {
+        if (semaphores_[id] != false) {
+            if (sessions_.find(id) == sessions_.end()) {
+                return false;
+            }
+
+        } else {
             return false;
         }
-
-        //} else {
-        //  return false;
-        //}
         return true;
     }
 
    private:
     std::unordered_map<std::string, std::shared_ptr<UserData>> sessions_;
+    std::unordered_map<std::string, bool> semaphores_;
     std::mutex m_;
 };
 #endif  //__SESSIONS_QEFIQEWJFOQIJWEF__

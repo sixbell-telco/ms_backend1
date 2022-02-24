@@ -103,6 +103,7 @@ int sync_play(Sessions &sessions,
         << sessions.exist(req->session_id()) << "]";
 
     data->resourceID = req->session_id();
+    data->sessions = &sessions;
 
     RTPPayload p{static_cast<RTPPayload>(req->payload_type())};
     switch (p) {

@@ -15,7 +15,7 @@ std::shared_ptr<UserData>& session_factory(Sessions& sessions,
             << "]session does NOT exist";
         sessions.sessions_.emplace(id, std::make_shared<UserData>());
         // sessions.sessions_[id].get()->mainPipe.set(id);
-        // sessions.semaphores_[id] = true;
+        sessions.semaphores_[id] = true;
     } else {
         BOOST_LOG_TRIVIAL(trace)
             << "[" << static_cast<const char*>(__FUNCTION__) << "][" << id
