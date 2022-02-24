@@ -95,8 +95,7 @@ int sync_play(Sessions &sessions,
               MSFactory *factory) {
     RtpProfile rtp_profile;
 
-    sessions.add(req->session_id());
-    auto &data = sessions.get(req->session_id());
+    auto &data{session_factory(sessions, req->session_id())};
 
     BOOST_LOG_TRIVIAL(info)
         << "[" << static_cast<const char *>(__FUNCTION__) << "]"
@@ -104,6 +103,7 @@ int sync_play(Sessions &sessions,
         << sessions.exist(req->session_id()) << "]";
 
     data->resourceID = req->session_id();
+    data->sessions = &sessions;
 
     RTPPayload p{static_cast<RTPPayload>(req->payload_type())};
     switch (p) {
@@ -264,8 +264,7 @@ int sync_multi_play(Sessions &sessions,
                     MSFactory *factory) {
     RtpProfile rtp_profile;
 
-    sessions.add(req->session_id());
-    auto &data = sessions.get(req->session_id());
+    auto &data{session_factory(sessions, req->session_id())};
 
     BOOST_LOG_TRIVIAL(info)
         << "[" << static_cast<const char *>(__FUNCTION__) << "]"
@@ -273,6 +272,7 @@ int sync_multi_play(Sessions &sessions,
         << sessions.exist(req->session_id()) << "]";
 
     data->resourceID = req->session_id();
+    data->sessions = &sessions;
 
     RTPPayload p{static_cast<RTPPayload>(req->payload_type())};
     switch (p) {
@@ -460,18 +460,22 @@ void sync_stop_media(Sessions &sessions,
         << "[" << req->session_id() << "] exist?["
         << sessions.exist(req->session_id()) << "]";
 
-    auto &data = sessions.get(req->session_id());
-    data->stopMedia = true;
-    auto resourceID = data->resourceID;
+    auto ex{sessions.exist(req->session_id())};
 
-    BOOST_LOG_TRIVIAL(info)
-        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-        << "[" << req->session_id() << "] stopping media in resourceID";
+    if (ex) {
+        auto &data{sessions.get(req->session_id())};
+        data->stopMedia = true;
+        auto resourceID = data->resourceID;
 
-    {
-        std::unique_lock<std::mutex> lk(data->mx);
-        data->ready = true;
-        data->cv.notify_one();
+        BOOST_LOG_TRIVIAL(info)
+            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+            << "[" << req->session_id() << "] stopping media in resourceID";
+
+        {
+            std::unique_lock<std::mutex> lk(data->mx);
+            data->ready = true;
+            data->cv.notify_one();
+        }
     }
 }
 

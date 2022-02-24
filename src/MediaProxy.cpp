@@ -118,9 +118,9 @@ void MediaProxy::prepare_response(
 
             } else {
                 BOOST_LOG_TRIVIAL(error)
-                    << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-                    << "file not found! or empty![" << req->play().file()
-                    << "]";
+                    << "[" << static_cast<const char *>(__FUNCTION__) << "]["
+                    << req->session_id() << "]file not found! or empty!["
+                    << req->play().file() << "]";
 
                 /*responding via networking*/
                 auto resp = std::make_shared<hmp_backend::Response>();

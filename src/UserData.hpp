@@ -4,6 +4,8 @@
 #include <boost/asio.hpp>
 #include <condition_variable>
 
+class Sessions;
+
 struct UserData {
     std::condition_variable cv;
     std::mutex mx;
@@ -14,6 +16,7 @@ struct UserData {
     boost::asio::ip::tcp::socket *socket{nullptr};
     int eofCounter{0};
     int numberOfEof{0};
+    Sessions *sessions;
 };
 
 #endif  //__USERDATA_QIFJQOWEIJFQOWIEFJ__
