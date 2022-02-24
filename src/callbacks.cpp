@@ -54,6 +54,7 @@ void multiplay_filter_cb(void *ud, MSFilter *f, unsigned int event,
                          void *eventdata) {
     auto userDataP{static_cast<std::shared_ptr<UserData> *>(ud)};
     auto userData{*userDataP};
+    auto sessions = userData->sessions;
 
     switch (event) {
         case MS_FILE_PLAYER_EOF: {
@@ -64,14 +65,24 @@ void multiplay_filter_cb(void *ud, MSFilter *f, unsigned int event,
                 << userData->ready << "] numberOfEof[" << userData->numberOfEof
                 << "] eofCounter[" << userData->eofCounter << "]";
 
-            if ((!userData->ready) &&
-                (userData->numberOfEof == userData->eofCounter)) {
-                std::unique_lock<std::mutex> lk(userData->mx);
-                userData->ready = true;
-                BOOST_LOG_TRIVIAL(info)
-                    << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-                    << "[" << userData->resourceID << "] notifying.....";
-                userData->cv.notify_one();
+            if (sessions->isReleasing(userData->resourceID)) {
+                BOOST_LOG_TRIVIAL(trace)
+                    << "[" << static_cast<const char *>(__FUNCTION__) << "]["
+                    << userData->resourceID << "]IS SAFE TO RELEASE";
+
+                if ((!userData->ready) &&
+                    (userData->numberOfEof == userData->eofCounter)) {
+                    std::unique_lock<std::mutex> lk(userData->mx);
+                    userData->ready = true;
+                    BOOST_LOG_TRIVIAL(info)
+                        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+                        << "[" << userData->resourceID << "] notifying.....";
+                    userData->cv.notify_one();
+                }
+            } else {
+                BOOST_LOG_TRIVIAL(trace)
+                    << "[" << static_cast<const char *>(__FUNCTION__) << "]["
+                    << userData->resourceID << "]IS NOT SAFE TO RELEASE";
             }
 
             break;
