@@ -313,14 +313,6 @@ int sync_multi_play(Sessions &sessions,
 
         return FAIL;
     }
-    auto fplayer1{ms_factory_create_filter(factory, MS_FILE_PLAYER_ID)};
-    if (fplayer == nullptr) {
-        BOOST_LOG_TRIVIAL(error)
-            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-            << "[" << req->session_id() << "] not able to get a file player";
-
-        return FAIL;
-    }
 
     auto encoder{ms_factory_create_encoder(factory, pt->mime_type)};
     if (encoder == nullptr) {
@@ -419,6 +411,8 @@ int sync_multi_play(Sessions &sessions,
         data->ready = false;
         data->eofCounter = 0;
 
+        ms_filter_call_method(fplayer, MS_FILE_PLAYER_CLOSE,
+                              (void *)files[i].c_str());
         /*if (ticker != NULL) {
             ms_ticker_destroy(ticker);
         }*/
@@ -442,6 +436,9 @@ int sync_multi_play(Sessions &sessions,
     }
     if (rtpsend != nullptr) {
         ms_filter_destroy(rtpsend);
+    }
+    if (ticker != NULL) {
+        ms_ticker_destroy(ticker);
     }
 
     sessions.erase(req->session_id());
