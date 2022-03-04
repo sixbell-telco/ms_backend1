@@ -411,8 +411,6 @@ int sync_multi_play(Sessions &sessions,
         data->ready = false;
         data->eofCounter = 0;
 
-        ms_filter_call_method(fplayer, MS_FILE_PLAYER_CLOSE,
-                              (void *)files[i].c_str());
         /*if (ticker != NULL) {
             ms_ticker_destroy(ticker);
         }*/
