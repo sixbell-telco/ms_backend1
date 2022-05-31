@@ -135,6 +135,20 @@ void MediaProxy::prepare_response(
             break;
         }
 
+        case hmp_backend::Request::START_RECORD: {
+            int32_t portRemote = req->port_remote();
+
+            BOOST_LOG_TRIVIAL(trace)
+                << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+                << "[" << req->session_id() << "]start recording at ip["
+                << req->ip_local() << "] port[" << req->port_local()
+                << "] to file[" << req->start_record().file() << "]";
+
+            net_async_start_record(sessions, req, socket_);
+
+            break;
+        }
+
         case hmp_backend::Request::MULTI_PLAY: {
             int32_t portRemote = req->port_remote();
 

@@ -18,6 +18,38 @@ const int SUCCESS = 0;
 
 extern MSFactory *_factory;
 
+void net_async_start_record(Sessions &sessions,
+                            const std::shared_ptr<hmp_backend::Request> &req,
+                            boost::asio::ip::tcp::socket &socket) {
+    std::thread th([&sessions, req, &socket]() {
+        net_sync_start_record(sessions, req, socket);
+    });
+
+    th.detach();
+}
+
+void net_sync_start_record(Sessions &sessions,
+                           const std::shared_ptr<hmp_backend::Request> &req,
+                           boost::asio::ip::tcp::socket &socket) {
+    sync_start_record(sessions, req);
+
+    auto resp{std::make_shared<hmp_backend::Response>()};
+    resp->set_type(hmp_backend::Response_ResponseType::
+                       Response_ResponseType_START_RECORD_DONE);
+    resp->set_session_id(req->session_id());
+    std::vector<uint8_t> writebuf;
+    PackedMessage<hmp_backend::Response> resp_msg(resp);
+    resp_msg.pack(writebuf);
+    boost::asio::write(socket, boost::asio::buffer(writebuf));
+}
+
+void sync_start_record(Sessions &sessions,
+                       const std::shared_ptr<hmp_backend::Request> &req) {
+    BOOST_LOG_TRIVIAL(info)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] recording....";
+}
+
 void net_async_multi_play(Sessions &sessions,
                           const std::shared_ptr<hmp_backend::Request> &req,
                           MSFactory *factory,
