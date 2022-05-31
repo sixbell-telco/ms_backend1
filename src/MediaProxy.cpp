@@ -144,7 +144,7 @@ void MediaProxy::prepare_response(
                 << req->ip_local() << "] port[" << req->port_local()
                 << "] to file[" << req->start_record().file() << "]";
 
-            net_async_start_record(sessions, req, socket_);
+            net_async_start_record(sessions, req, _socket);
 
             break;
         }
