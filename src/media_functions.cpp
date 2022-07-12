@@ -9,6 +9,7 @@
 #include "UserData.hpp"
 #include "callbacks.hpp"
 #include "mediastreamer2/msfileplayer.h"
+#include "mediastreamer2/msfilerec.h"
 #include "mediastreamer2/msfilter.h"
 #include "ortp/rtpsession.h"
 #include "packedmessage.h"
@@ -18,11 +19,30 @@ const int SUCCESS = 0;
 
 extern MSFactory *_factory;
 
+void sync_stop_record(Sessions &sessions,
+                      const std::shared_ptr<hmp_backend::Request> &req) {}
+
+void net_sync_stop_record(Sessions &sessions,
+                          const std::shared_ptr<hmp_backend::Request> &req,
+                          boost::asio::ip::tcp::socket &socket) {
+    sync_stop_record(sessions, req);
+    auto resp{std::make_shared<hmp_backend::Response>()};
+    resp->set_type(hmp_backend::Response_ResponseType::
+                       Response_ResponseType_STOP_RECORD_DONE);
+    resp->set_session_id(req->session_id());
+
+    std::vector<uint8_t> writebuf;
+    PackedMessage<hmp_backend::Response> resp_msg(resp);
+    resp_msg.pack(writebuf);
+    boost::asio::write(socket, boost::asio::buffer(writebuf));
+}
+
 void net_async_start_record(Sessions &sessions,
                             const std::shared_ptr<hmp_backend::Request> &req,
+                            MSFactory *factory,
                             boost::asio::ip::tcp::socket &socket) {
-    std::thread th([&sessions, req, &socket]() {
-        net_sync_start_record(sessions, req, socket);
+    std::thread th([&sessions, req, factory, &socket]() {
+        net_sync_start_record(sessions, req, factory, socket);
     });
 
     th.detach();
@@ -30,8 +50,9 @@ void net_async_start_record(Sessions &sessions,
 
 void net_sync_start_record(Sessions &sessions,
                            const std::shared_ptr<hmp_backend::Request> &req,
+                           MSFactory *factory,
                            boost::asio::ip::tcp::socket &socket) {
-    sync_start_record(sessions, req);
+    sync_start_record(sessions, req, factory);
 
     auto resp{std::make_shared<hmp_backend::Response>()};
     resp->set_type(hmp_backend::Response_ResponseType::
@@ -43,11 +64,184 @@ void net_sync_start_record(Sessions &sessions,
     boost::asio::write(socket, boost::asio::buffer(writebuf));
 }
 
-void sync_start_record(Sessions &sessions,
-                       const std::shared_ptr<hmp_backend::Request> &req) {
+int sync_start_record(Sessions &sessions,
+                      const std::shared_ptr<hmp_backend::Request> &req,
+                      MSFactory *factory) {
     BOOST_LOG_TRIVIAL(info)
         << "[" << static_cast<const char *>(__FUNCTION__) << "]"
         << "[" << req->session_id() << "] recording....";
+
+    RtpProfile rtp_profile;
+
+    auto &data{session_factory(sessions, req->session_id())};
+
+    BOOST_LOG_TRIVIAL(info)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] exist?["
+        << sessions.exist(req->session_id()) << "]";
+
+    data->resourceID = req->session_id();
+    data->sessions = &sessions;
+
+    RTPPayload p{static_cast<RTPPayload>(req->payload_type())};
+    switch (p) {
+        case RTPPayload::G729: {
+            rtp_profile_set_payload(&rtp_profile, req->payload_type(),
+                                    &payload_type_g729);
+            break;
+        }
+
+        default: {
+            BOOST_LOG_TRIVIAL(error)
+                << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+                << "[" << req->session_id()
+                << "] this backend does not support codec["
+                << static_cast<int>(p) << "]";
+
+            return FAIL;
+        }
+    }
+
+    auto pt{rtp_profile_get_payload(&rtp_profile, req->payload_type())};
+    if (pt == nullptr) {
+        BOOST_LOG_TRIVIAL(error)
+            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+            << "[" << req->session_id() << "] undefined payload type";
+        return FAIL;
+    }
+
+    BOOST_LOG_TRIVIAL(info)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] clock rate[" << pt->clock_rate << "]";
+
+    auto frecorder{ms_factory_create_filter(factory, MS_FILE_REC_ID)};
+    if (frecorder == nullptr) {
+        BOOST_LOG_TRIVIAL(error)
+            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+            << "[" << req->session_id() << "] not able to get a file recorder";
+
+        return FAIL;
+    }
+
+    auto decoder{ms_factory_create_decoder(factory, pt->mime_type)};
+    if (decoder == nullptr) {
+        BOOST_LOG_TRIVIAL(error)
+            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+            << "[" << req->session_id() << "] not able to get an decoder";
+
+        return FAIL;
+    }
+
+    auto rtprecv{ms_factory_create_filter(factory, MS_RTP_RECV_ID)};
+    if (rtprecv == nullptr) {
+        BOOST_LOG_TRIVIAL(error)
+            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+            << "[" << req->session_id() << "] not able to get a rtprecv";
+
+        return FAIL;
+    }
+
+    /*create RPT session with oRTP */
+    auto rtp_session{rtp_session_new(RTP_SESSION_SENDRECV)};
+    if (rtp_session == nullptr) {
+        BOOST_LOG_TRIVIAL(error)
+            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+            << "[" << req->session_id() << "] not able to get a rtp session";
+        return FAIL;
+    }
+
+    rtp_session_set_local_addr(rtp_session, "0.0.0.0", req->port_local(), -1);
+    rtp_session_set_symmetric_rtp(rtp_session, true);
+
+    // rtp_session_set_remote_addr(rtp_session, req->ip_remote().c_str(),
+    //                           req->port_remote());
+    rtp_session_set_payload_type(rtp_session, req->payload_type());
+
+    BOOST_LOG_TRIVIAL(info)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] local port for audio["
+        << req->port_local() << "]";
+
+    ms_filter_call_method(rtprecv, MS_RTP_RECV_SET_SESSION, rtp_session);
+
+    auto sr{8000};
+    auto nchannels{1};
+    auto wavfile{req->start_record().file()};
+
+    ms_filter_call_method(frecorder, MS_FILE_REC_OPEN, (void *)wavfile.c_str());
+    // ms_filter_call_method(decoder, MS_FILTER_SET_SAMPLE_RATE, &sr);
+    ms_filter_call_method(frecorder, MS_FILTER_SET_SAMPLE_RATE, &sr);
+    ms_filter_call_method(frecorder, MS_FILTER_SET_NCHANNELS, &nchannels);
+
+    ms_filter_call_method_noarg(frecorder, MS_FILE_REC_START);
+    ms_filter_call_method(rtprecv, MS_RTP_RECV_SET_SESSION, rtp_session);
+
+    ms_filter_link(rtprecv, 0, decoder, 0);
+    ms_filter_link(decoder, 0, frecorder, 0);
+
+    auto val{0};
+    ms_filter_call_method(frecorder, MS_FILTER_GET_SAMPLE_RATE, &val);
+
+    BOOST_LOG_TRIVIAL(info)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] sample rate[" << val << "]";
+
+    auto ticker{ms_ticker_new()};
+    if (ticker == nullptr) {
+        BOOST_LOG_TRIVIAL(error)
+            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+            << "[" << req->session_id() << "] not able to create a ticker";
+
+        return FAIL;
+    }
+    ms_ticker_attach(ticker, rtprecv);
+
+    // UserData ud;
+    ms_filter_add_notify_callback(frecorder, (MSFilterNotifyFunc)play_filter_cb,
+                                  &data, TRUE);
+    BOOST_LOG_TRIVIAL(trace)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] waiting...";
+    /*{
+        std::unique_lock<std::mutex> lk(data->mx);
+        data->cv.wait(lk, [&data] { return data->ready; });
+    }*/
+    sleep(40);
+    BOOST_LOG_TRIVIAL(trace)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] cancelled play...";
+
+    ms_filter_call_method_noarg(frecorder, MS_FILE_REC_STOP);
+    ms_filter_call_method_noarg(frecorder, MS_FILE_REC_CLOSE);
+
+    ms_ticker_detach(ticker, frecorder);
+    /*destroying everything*/
+    ms_filter_unlink(rtprecv, 0, decoder, 0);
+    ms_filter_unlink(decoder, 0, frecorder, 0);
+
+    if (rtp_session != nullptr) {
+        rtp_session_destroy(rtp_session);
+    }
+    if (frecorder != nullptr) {
+        ms_filter_destroy(frecorder);
+    }
+    if (decoder != nullptr) {
+        ms_filter_destroy(decoder);
+    }
+    if (rtprecv != nullptr) {
+        ms_filter_destroy(rtprecv);
+    }
+    if (ticker != NULL) {
+        ms_ticker_destroy(ticker);
+    }
+
+    sessions.erase(req->session_id());
+
+    BOOST_LOG_TRIVIAL(trace)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] record finished...";
+
+    return SUCCESS;
 }
 
 void net_async_multi_play(Sessions &sessions,
