@@ -18,3 +18,5 @@ version.h
 hmpsx_msbackend_server
 *.plist
 .cache/
+.ccls-cache/
+.cmake/
