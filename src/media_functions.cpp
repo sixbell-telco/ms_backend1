@@ -19,14 +19,57 @@ const int SUCCESS = 0;
 
 extern MSFactory *_factory;
 
+void answer_start_record_done(const std::shared_ptr<hmp_backend::Request> &req,
+                              boost::asio::ip::tcp::socket &socket) {
+    auto resp{std::make_shared<hmp_backend::Response>()};
+    resp->set_type(hmp_backend::Response_ResponseType::
+                       Response_ResponseType_START_RECORD_DONE);
+    resp->set_session_id(req->session_id());
+
+    std::vector<uint8_t> writebuf;
+    PackedMessage<hmp_backend::Response> resp_msg(resp);
+    resp_msg.pack(writebuf);
+
+    try {
+        boost::asio::write(socket, boost::asio::buffer(writebuf));
+    } catch (std::exception &e) {
+        BOOST_LOG_TRIVIAL(error)
+            << "[" << static_cast<const char *>(__FUNCTION__) << "]["
+            << req->session_id() << "][" << e.what() << "]";
+    }
+}
+
 void sync_stop_record(Sessions &sessions,
-                      const std::shared_ptr<hmp_backend::Request> &req) {}
+                      const std::shared_ptr<hmp_backend::Request> &req) {
+    BOOST_LOG_TRIVIAL(info)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] exist?["
+        << sessions.exist(req->session_id()) << "]";
+
+    auto ex{sessions.exist(req->session_id())};
+
+    if (ex) {
+        auto &data{sessions.get(req->session_id())};
+        data->stopMedia = true;
+        auto resourceID = data->resourceID;
+
+        BOOST_LOG_TRIVIAL(info)
+            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+            << "[" << req->session_id() << "] stopping record in resourceID";
+
+        {
+            std::unique_lock<std::mutex> lk(data->mx);
+            data->ready = true;
+            data->cv.notify_one();
+        }
+    }
+}
 
 void net_sync_stop_record(Sessions &sessions,
                           const std::shared_ptr<hmp_backend::Request> &req,
                           boost::asio::ip::tcp::socket &socket) {
     sync_stop_record(sessions, req);
-    auto resp{std::make_shared<hmp_backend::Response>()};
+    /*auto resp{std::make_shared<hmp_backend::Response>()};
     resp->set_type(hmp_backend::Response_ResponseType::
                        Response_ResponseType_STOP_RECORD_DONE);
     resp->set_session_id(req->session_id());
@@ -34,7 +77,7 @@ void net_sync_stop_record(Sessions &sessions,
     std::vector<uint8_t> writebuf;
     PackedMessage<hmp_backend::Response> resp_msg(resp);
     resp_msg.pack(writebuf);
-    boost::asio::write(socket, boost::asio::buffer(writebuf));
+    boost::asio::write(socket, boost::asio::buffer(writebuf));*/
 }
 
 void net_async_start_record(Sessions &sessions,
@@ -52,11 +95,11 @@ void net_sync_start_record(Sessions &sessions,
                            const std::shared_ptr<hmp_backend::Request> &req,
                            MSFactory *factory,
                            boost::asio::ip::tcp::socket &socket) {
-    sync_start_record(sessions, req, factory);
+    sync_start_record(sessions, req, factory, socket);
 
     auto resp{std::make_shared<hmp_backend::Response>()};
     resp->set_type(hmp_backend::Response_ResponseType::
-                       Response_ResponseType_START_RECORD_DONE);
+                       Response_ResponseType_STOP_RECORD_DONE);
     resp->set_session_id(req->session_id());
     std::vector<uint8_t> writebuf;
     PackedMessage<hmp_backend::Response> resp_msg(resp);
@@ -66,7 +109,8 @@ void net_sync_start_record(Sessions &sessions,
 
 int sync_start_record(Sessions &sessions,
                       const std::shared_ptr<hmp_backend::Request> &req,
-                      MSFactory *factory) {
+                      MSFactory *factory,
+                      boost::asio::ip::tcp::socket &socket) {
     BOOST_LOG_TRIVIAL(info)
         << "[" << static_cast<const char *>(__FUNCTION__) << "]"
         << "[" << req->session_id() << "] recording....";
@@ -153,8 +197,6 @@ int sync_start_record(Sessions &sessions,
     rtp_session_set_local_addr(rtp_session, "0.0.0.0", req->port_local(), -1);
     rtp_session_set_symmetric_rtp(rtp_session, true);
 
-    // rtp_session_set_remote_addr(rtp_session, req->ip_remote().c_str(),
-    //                           req->port_remote());
     rtp_session_set_payload_type(rtp_session, req->payload_type());
 
     BOOST_LOG_TRIVIAL(info)
@@ -199,17 +241,22 @@ int sync_start_record(Sessions &sessions,
     // UserData ud;
     ms_filter_add_notify_callback(frecorder, (MSFilterNotifyFunc)play_filter_cb,
                                   &data, TRUE);
+
+    auto fut = std::async(std::launch::async, [&req, &socket]() {
+        answer_start_record_done(req, socket);
+    });
+
     BOOST_LOG_TRIVIAL(trace)
         << "[" << static_cast<const char *>(__FUNCTION__) << "]"
         << "[" << req->session_id() << "] waiting...";
-    /*{
+    {
         std::unique_lock<std::mutex> lk(data->mx);
         data->cv.wait(lk, [&data] { return data->ready; });
-    }*/
-    sleep(40);
+    }
+
     BOOST_LOG_TRIVIAL(trace)
         << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-        << "[" << req->session_id() << "] cancelled play...";
+        << "[" << req->session_id() << "] cancelling  record...";
 
     ms_filter_call_method_noarg(frecorder, MS_FILE_REC_STOP);
     ms_filter_call_method_noarg(frecorder, MS_FILE_REC_CLOSE);

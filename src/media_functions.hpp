@@ -13,52 +13,52 @@
 #include "hmp_backend.pb.h"
 
 void net_sync_stop_record(Sessions &sessions,
-			  const std::shared_ptr<hmp_backend::Request> &req,
-			  boost::asio::ip::tcp::socket &socket);
+                          const std::shared_ptr<hmp_backend::Request> &req,
+                          boost::asio::ip::tcp::socket &socket);
 
 void sync_stop_record(Sessions &sessions,
-		      const std::shared_ptr<hmp_backend::Request> &req);
+                      const std::shared_ptr<hmp_backend::Request> &req);
 
 void net_async_start_record(Sessions &sessions,
-			    const std::shared_ptr<hmp_backend::Request> &req,
-			    MSFactory *factory,
-			    boost::asio::ip::tcp::socket &socket);
+                            const std::shared_ptr<hmp_backend::Request> &req,
+                            MSFactory *factory,
+                            boost::asio::ip::tcp::socket &socket);
 
 void net_sync_start_record(Sessions &sessions,
-			   const std::shared_ptr<hmp_backend::Request> &req,
-			   MSFactory *factory,
-			   boost::asio::ip::tcp::socket &socket);
+                           const std::shared_ptr<hmp_backend::Request> &req,
+                           MSFactory *factory,
+                           boost::asio::ip::tcp::socket &socket);
 
 int sync_start_record(Sessions &sessions,
-		      const std::shared_ptr<hmp_backend::Request> &req,
-		      MSFactory *factory);
+                      const std::shared_ptr<hmp_backend::Request> &req,
+                      MSFactory *factory, boost::asio::ip::tcp::socket &socket);
 
 void net_async_play(Sessions &sessions,
-		    const std::shared_ptr<hmp_backend::Request> &req,
-		    MSFactory *factory, boost::asio::ip::tcp::socket &socket);
+                    const std::shared_ptr<hmp_backend::Request> &req,
+                    MSFactory *factory, boost::asio::ip::tcp::socket &socket);
 void net_async_multi_play(Sessions &sessions,
-			  const std::shared_ptr<hmp_backend::Request> &req,
-			  MSFactory *factory,
-			  boost::asio::ip::tcp::socket &socket);
+                          const std::shared_ptr<hmp_backend::Request> &req,
+                          MSFactory *factory,
+                          boost::asio::ip::tcp::socket &socket);
 
 void net_sync_play(Sessions &sessions,
-		   const std::shared_ptr<hmp_backend::Request> &req,
-		   MSFactory *factory, boost::asio::ip::tcp::socket &socket);
+                   const std::shared_ptr<hmp_backend::Request> &req,
+                   MSFactory *factory, boost::asio::ip::tcp::socket &socket);
 void net_sync_multi_play(Sessions &sessions,
-			 const std::shared_ptr<hmp_backend::Request> &req,
-			 MSFactory *factory,
-			 boost::asio::ip::tcp::socket &socket);
+                         const std::shared_ptr<hmp_backend::Request> &req,
+                         MSFactory *factory,
+                         boost::asio::ip::tcp::socket &socket);
 int sync_play(Sessions &sessions,
-	      const std::shared_ptr<hmp_backend::Request> &req,
-	      MSFactory *factory);
+              const std::shared_ptr<hmp_backend::Request> &req,
+              MSFactory *factory);
 int sync_multi_play(Sessions &sessions,
-		    const std::shared_ptr<hmp_backend::Request> &req,
-		    MSFactory *factory);
+                    const std::shared_ptr<hmp_backend::Request> &req,
+                    MSFactory *factory);
 
 void net_sync_stop_media(Sessions &sessions,
-			 const std::shared_ptr<hmp_backend::Request> &req,
-			 boost::asio::ip::tcp::socket &socket);
+                         const std::shared_ptr<hmp_backend::Request> &req,
+                         boost::asio::ip::tcp::socket &socket);
 void sync_stop_media(Sessions &sessions,
-		     const std::shared_ptr<hmp_backend::Request> &req);
+                     const std::shared_ptr<hmp_backend::Request> &req);
 
-#endif	//__MEDIA_FUNCTIONS_IFOJIEORIJFEOIRFJ__
+#endif  //__MEDIA_FUNCTIONS_IFOJIEORIJFEOIRFJ__
