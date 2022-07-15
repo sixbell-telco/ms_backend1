@@ -20,62 +20,62 @@ void MediaProxy::start_read_header(Sessions &sessions) {
     _readbuf.resize(HEADER_SIZE);
 
     boost::asio::async_read(
-        _socket, boost::asio::buffer(_readbuf),
-        [me = shared_from_this(), &sessions](
-            const boost::system::error_code &ec, size_t bytes_xfer) {
-            me->handle_read_header_done(ec, sessions);
-        });
+	_socket, boost::asio::buffer(_readbuf),
+	[me = shared_from_this(), &sessions](
+	    const boost::system::error_code &ec, size_t bytes_xfer) {
+	    me->handle_read_header_done(ec, sessions);
+	});
 }
 
 void MediaProxy::handle_read_header_done(const boost::system::error_code &error,
-                                         Sessions &sessions) {
+					 Sessions &sessions) {
     if (!error) {
-        unsigned msg_len = _packed_request.decode_header(_readbuf);
-        start_read_body(msg_len, sessions);
+	unsigned msg_len = _packed_request.decode_header(_readbuf);
+	start_read_body(msg_len, sessions);
     } else if (error.value() == boost::asio::error::eof) {
-        BOOST_LOG_TRIVIAL(trace)
-            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-            << "end of file found, socket/connection was closed by the client";
+	BOOST_LOG_TRIVIAL(trace)
+	    << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+	    << "end of file found, socket/connection was closed by the client";
     } else {
-        BOOST_LOG_TRIVIAL(error)
-            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-            << "reading header[" << error.message() << "]";
+	BOOST_LOG_TRIVIAL(error)
+	    << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+	    << "reading header[" << error.message() << "]";
     }
 }
 
 void MediaProxy::start_read_body(int msg_len, Sessions &sessions) {
     _readbuf.resize(HEADER_SIZE + msg_len);
     boost::asio::mutable_buffers_1 buf =
-        boost::asio::buffer(&_readbuf[HEADER_SIZE], msg_len);
+	boost::asio::buffer(&_readbuf[HEADER_SIZE], msg_len);
 
     boost::asio::async_read(
-        _socket, buf,
-        [me = shared_from_this(), &sessions](
-            const boost::system::error_code &ec, size_t bytes_xfer) {
-            me->handle_read_body_done(ec, sessions);
-        });
+	_socket, buf,
+	[me = shared_from_this(), &sessions](
+	    const boost::system::error_code &ec, size_t bytes_xfer) {
+	    me->handle_read_body_done(ec, sessions);
+	});
 }
 
 void MediaProxy::handle_read_body_done(const boost::system::error_code &error,
-                                       Sessions &sessions) {
+				       Sessions &sessions) {
     if (!error) {
-        /*service function handles all the logic of the service!!!!, bussiness
-         * logic*/
-        service(sessions);
-        /************/
-        /*with this call now we can receive several message over the same tcp/ip
-         * connection,
-         * if I do not put this call the connection will closed, and the server
-         * design will be one connection per request/responsenot really
-         * efficient. I REPEAT with this call now the server design in terms of
-         * networking, is one connection by API-MR session, this can be change
-         * easily now if required*/
-        start_read_header(sessions);
+	/*service function handles all the logic of the service!!!!, bussiness
+	 * logic*/
+	service(sessions);
+	/************/
+	/*with this call now we can receive several message over the same tcp/ip
+	 * connection,
+	 * if I do not put this call the connection will closed, and the server
+	 * design will be one connection per request/responsenot really
+	 * efficient. I REPEAT with this call now the server design in terms of
+	 * networking, is one connection by API-MR session, this can be change
+	 * easily now if required*/
+	start_read_header(sessions);
 
     } else {
-        BOOST_LOG_TRIVIAL(error)
-            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-            << "reading body[" << error.message() << "]";
+	BOOST_LOG_TRIVIAL(error)
+	    << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+	    << "reading body[" << error.message() << "]";
     }
 }
 
@@ -84,10 +84,10 @@ void MediaProxy::service(Sessions &sessions) {
     // hmp_backend::Request());
     auto req = std::make_shared<hmp_backend::Request>();
     bool parsedReqWorked = req->ParseFromArray(&_readbuf[HEADER_SIZE],
-                                               _readbuf.size() - HEADER_SIZE);
+					       _readbuf.size() - HEADER_SIZE);
 
     if (parsedReqWorked) {
-        prepare_response(req, sessions);
+	prepare_response(req, sessions);
     }
 }
 
@@ -102,69 +102,93 @@ void MediaProxy::prepare_response(
 
     std::string value;
     switch (req->type()) {
-        case hmp_backend::Request::PLAY: {
-            std::ifstream ifile(req->play().file());
+	case hmp_backend::Request::PLAY: {
+	    std::ifstream ifile(req->play().file());
 
-            if (ifile && (fileSize(req->play().file()) > 0)) {
-                int32_t portRemote = req->port_remote();
+	    if (ifile && (fileSize(req->play().file()) > 0)) {
+		int32_t portRemote = req->port_remote();
 
-                BOOST_LOG_TRIVIAL(trace)
-                    << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-                    << "[" << req->session_id() << "]start Playing to ip["
-                    << req->ip_remote() << "] port[" << portRemote
-                    << "] from file[" << req->play().file() << "]";
+		BOOST_LOG_TRIVIAL(trace)
+		    << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+		    << "[" << req->session_id() << "]start Playing to ip["
+		    << req->ip_remote() << "] port[" << portRemote
+		    << "] from file[" << req->play().file() << "]";
 
-                net_async_play(sessions, req, _factory, _socket);
+		net_async_play(sessions, req, _factory, _socket);
 
-            } else {
-                BOOST_LOG_TRIVIAL(error)
-                    << "[" << static_cast<const char *>(__FUNCTION__) << "]["
-                    << req->session_id() << "]file not found! or empty!["
-                    << req->play().file() << "]";
+	    } else {
+		BOOST_LOG_TRIVIAL(error)
+		    << "[" << static_cast<const char *>(__FUNCTION__) << "]["
+		    << req->session_id() << "]file not found! or empty!["
+		    << req->play().file() << "]";
 
-                /*responding via networking*/
-                auto resp = std::make_shared<hmp_backend::Response>();
-                resp->set_type(hmp_backend::Response_ResponseType::
-                                   Response_ResponseType_PLAY_ERROR);
-                resp->set_session_id(req->session_id());
-                std::vector<uint8_t> writebuf;
-                PackedMessage<hmp_backend::Response> resp_msg(resp);
-                resp_msg.pack(writebuf);
-                boost::asio::write(socket(), boost::asio::buffer(writebuf));
-            }
-            break;
-        }
+		/*responding via networking*/
+		auto resp = std::make_shared<hmp_backend::Response>();
+		resp->set_type(hmp_backend::Response_ResponseType::
+				   Response_ResponseType_PLAY_ERROR);
+		resp->set_session_id(req->session_id());
+		std::vector<uint8_t> writebuf;
+		PackedMessage<hmp_backend::Response> resp_msg(resp);
+		resp_msg.pack(writebuf);
+		boost::asio::write(socket(), boost::asio::buffer(writebuf));
+	    }
+	    break;
+	}
 
-        case hmp_backend::Request::MULTI_PLAY: {
-            int32_t portRemote = req->port_remote();
+	case hmp_backend::Request::START_RECORD: {
+	    int32_t portRemote = req->port_remote();
 
-            BOOST_LOG_TRIVIAL(trace)
-                << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-                << "[" << req->session_id() << "]start MultiPlaying to ip["
-                << req->ip_remote() << "] port[" << portRemote
-                << "] from file size[" << req->multi_play().files().size()
-                << "]";
+	    BOOST_LOG_TRIVIAL(trace)
+		<< "[" << static_cast<const char *>(__FUNCTION__) << "]"
+		<< "[" << req->session_id() << "]start recording at ip["
+		<< req->ip_local() << "] port[" << req->port_local()
+		<< "] to file[" << req->start_record().file() << "]";
 
-            net_async_multi_play(sessions, req, _factory, _socket);
+	    net_async_start_record(sessions, req, _factory, _socket);
 
-            break;
-        }
+	    break;
+	}
 
-        case hmp_backend::Request::STOP_MEDIA: {
-            BOOST_LOG_TRIVIAL(trace)
-                << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-                << "[" << req->session_id() << "]stop media from ip["
-                << req->ip_local() << "] port[" << req->port_local() << "]";
+	case hmp_backend::Request::STOP_RECORD: {
+	    BOOST_LOG_TRIVIAL(trace)
+		<< "[" << static_cast<const char *>(__FUNCTION__) << "]"
+		<< "[" << req->session_id() << "]stop Recording from ip["
+		<< req->ip_local() << "] port[" << req->port_local() << "]";
 
-            net_sync_stop_media(sessions, req, _socket);
+	    net_sync_stop_record(sessions, req, _socket);
+	    break;
+	}
 
-            break;
-        }
+	case hmp_backend::Request::MULTI_PLAY: {
+	    int32_t portRemote = req->port_remote();
 
-        default:
-            BOOST_LOG_TRIVIAL(error)
-                << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-                << "unknown request type [" << req->type() << "]";
-            break;
+	    BOOST_LOG_TRIVIAL(trace)
+		<< "[" << static_cast<const char *>(__FUNCTION__) << "]"
+		<< "[" << req->session_id() << "]start MultiPlaying to ip["
+		<< req->ip_remote() << "] port[" << portRemote
+		<< "] from file size[" << req->multi_play().files().size()
+		<< "]";
+
+	    net_async_multi_play(sessions, req, _factory, _socket);
+
+	    break;
+	}
+
+	case hmp_backend::Request::STOP_MEDIA: {
+	    BOOST_LOG_TRIVIAL(trace)
+		<< "[" << static_cast<const char *>(__FUNCTION__) << "]"
+		<< "[" << req->session_id() << "]stop media from ip["
+		<< req->ip_local() << "] port[" << req->port_local() << "]";
+
+	    net_sync_stop_media(sessions, req, _socket);
+
+	    break;
+	}
+
+	default:
+	    BOOST_LOG_TRIVIAL(error)
+		<< "[" << static_cast<const char *>(__FUNCTION__) << "]"
+		<< "unknown request type [" << req->type() << "]";
+	    break;
     }
 }
