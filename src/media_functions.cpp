@@ -69,15 +69,6 @@ void net_sync_stop_record(Sessions &sessions,
                           const std::shared_ptr<hmp_backend::Request> &req,
                           boost::asio::ip::tcp::socket &socket) {
     sync_stop_record(sessions, req);
-    /*auto resp{std::make_shared<hmp_backend::Response>()};
-    resp->set_type(hmp_backend::Response_ResponseType::
-                       Response_ResponseType_STOP_RECORD_DONE);
-    resp->set_session_id(req->session_id());
-
-    std::vector<uint8_t> writebuf;
-    PackedMessage<hmp_backend::Response> resp_msg(resp);
-    resp_msg.pack(writebuf);
-    boost::asio::write(socket, boost::asio::buffer(writebuf));*/
 }
 
 void net_async_start_record(Sessions &sessions,

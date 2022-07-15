@@ -1,12 +1,13 @@
 # ms_backend
 
-HMP backend with ```mediastreamer``` support e.g. ortp, bcg729.
+HMP backend with ```mediastreamer``` support e.g. ortp, bcg729. It gives HMP support for
+codec G729.
 
-# Codec support
+# Media functions
 
- * G729
- * G711u
- * G711a
+ * Play G729
+ * Multiplay G729
+ * Record G729, does not save ```.wav``` format, saves ```pcm``` format.
 
 # Compilation (Deprecated)
 
