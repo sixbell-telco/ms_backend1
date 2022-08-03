@@ -203,6 +203,7 @@ int sync_start_record(Sessions &sessions,
 
     ms_filter_call_method(frecorder, MS_FILE_REC_OPEN, (void *)wavfile.c_str());
     // ms_filter_call_method(decoder, MS_FILTER_SET_SAMPLE_RATE, &sr);
+    ms_filter_call_method(rtprecv, MS_FILTER_SET_SAMPLE_RATE, &sr);
     ms_filter_call_method(frecorder, MS_FILTER_SET_SAMPLE_RATE, &sr);
     ms_filter_call_method(frecorder, MS_FILTER_SET_NCHANNELS, &nchannels);
 

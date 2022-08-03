@@ -7,17 +7,7 @@ codec G729.
 
  * Play G729
  * Multiplay G729
-## Record G729
-
- * Record G729, does not save ```.wav``` format, saves ```pcm``` format.
- * To transform the file created could be transform to wav format with the following 
-command
-```bash
-ffmpeg -f s16le -ar 8k -ac 1 -i source.wav_1.wav destination.wav
-```
-
-Where ```source.wav_1.wav``` is the pcm raw file and ```destination.wav``` is the
-file with wav format.
+ * Record G729
 
 # Compilation (Deprecated)
 
