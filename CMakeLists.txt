@@ -12,8 +12,9 @@ BUILD_REQUIRE( ffmpeg OPTIONAL )
 BUILD_REQUIRE( mediastreamer )
 BUILD_REQUIRE( boost169 )
 
+
 SET( CMAKE_EXPORT_COMPILE_COMMANDS "on" )
-set( CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fno-omit-frame-pointer" )
+set( CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fno-omit-frame-pointer")
 
 ADD_DEFINITIONS( -DBOOST_LOG_DYN_LINK )
 
