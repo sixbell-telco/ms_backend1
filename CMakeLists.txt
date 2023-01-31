@@ -8,11 +8,10 @@ SET( OPTIMIZER_LEVEL "1" )
 INCLUDE ( Sixbell )
 
 BUILD_REQUIRE( protobuf )
-#BUILD_REQUIRE( ffmpeg OPTIONAL )
-#BUILD_REQUIRE( mediastreamer )
-#BUILD_REQUIRE( boost169 )
+BUILD_REQUIRE( ffmpeg OPTIONAL )
+BUILD_REQUIRE( mediastreamer )
+BUILD_REQUIRE( boost169 )
 
-INCLUDE_DIRECTORIES(/home/danyba/SIXBELL/linphone-desktop/build/linphone-sdk/desktop/include)
 
 SET( CMAKE_EXPORT_COMPILE_COMMANDS "on" )
 set( CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fno-omit-frame-pointer")
@@ -39,7 +38,6 @@ ADD_CUSTOM_COMMAND(
 #####################################
 ## HMPSX Backend Server Executable ##
 #####################################
-LINK_DIRECTORIES(/home/danyba/SIXBELL/linphone-desktop/build/OUTPUT/lib)
 
 SIXADD_EXE( hmpsx_msbackend_server
   src/main.cpp
@@ -51,8 +49,6 @@ SIXADD_EXE( hmpsx_msbackend_server
 )
 
 TARGET_LINK_LIBRARIES( hmpsx_msbackend_server 
-  mediastreamer
-  ortp
   boost_log
   boost_log_setup
   boost_system
