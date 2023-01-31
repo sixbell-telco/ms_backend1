@@ -155,9 +155,28 @@ To carry out the execution tests, the following repositories must be available i
 * [hmp_api_mr_load_tester](https://gitlab.com/sixbell/productos/hmp/hmp_api_mr_load_tester.git)
 * [ms_backend](https://gitlab.com/sixbell/productos/hmp/ms_backend)
 
+You must execute the following 4 commands in different terminals:
 
-
-
-
-
-
+- In the first terminal, run api_mr:
+```bash
+cd ~/api_mr/v6/cmd/api/
+./api
+```
+- In the second terminal, run backend_simulator:
+```bash
+cd ~/api_mr/v6/cmd/backend_simulator/
+./backend_simulator
+```
+- In the third terminal, run ms_backend:
+```bash
+cd ~/ms_backend/
+./hmpsx_msbackend_server
+```
+- in the fourth terminal, run hmp_api_mr_load_tester:
+```bash
+cd ~/hmp_api_mr_load_tester/
+./hmp_api_mr_load_tester -codec 18 -file 123456.wav
+```
+in the latter it can be any .wav file found in the ms_backend folder
+when starting step 4 the simulation of terminal 4, indicating execution LOG in all terminals, an example execution is:
+<img src='doc/img/HMP.png'>
