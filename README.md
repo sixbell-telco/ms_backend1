@@ -1,10 +1,23 @@
 # ms_backend
 
+## Table of contens
+
+* [Overview](#overview)
+  * [Media Functions](#media-functions)
+* [Requirements](requeriments)
+  * [Sixdevel](#sixdevel)
+    * [Compilation](#compilation)
+    * [Instalation](#instalation)
+    * [Dependencies](#dependencies)
+  * [MediaStreamer](#mediastreamer)
+    * [Download and Instalation](#download-and-instalation)
+
+
 ## Overview
 
 HMP backend with ```mediastreamer``` support e.g. ortp, bcg729. It gives HMP support for codec G729.
 
-### Media functions
+### Media Functions
 
  * Play G729
  * Multiplay G729
@@ -53,5 +66,45 @@ make run
   * ```BUILD_TMP_DIR```: Path where dependencies are downloaded
   * ```DEPLOY_DIR```: Path where dependencies are installed
   * Also you can point the variables to any branch of your dependencies, usually is a specific ```tag``` or ```develop``` branch
+
+so that the terminal where the ms backend will be compiled should enter the following command so that the system recognizes the environment variables:
+
+```bash
+source ~/sixdevel/variables.env
+```
+
+### MediaStreamer
+
+#### Download and Instalation
+
+To perform the installation you must follow the following steps:
+
+* clone the git repository containing the linphone library, which contains the necessary mediastreamer dependencies, in desired directory:
+```bash
+cd ~/
+git clone https://gitlab.linphone.org/BC/public/linphone-desktop.git --recursive
+```
+* enter the repository folder:
+```bash
+cd linphone-desktop
+```
+
+* inside the folder create build folder and access it:
+```bash
+mkdir build && cd build
+```
+
+* configure build parameters and cmake executables:
+```bash
+cmake .. -DCMAKE_BUILD_PARALLEL_LEVEL=10 -DCMAKE_BUILD_TYPE=RelWithDebInfo
+```
+* compile library:
+```bash
+cmake --build . --target install --parallel 10 --config RelWithDebInfo
+```
+
+
+
+
 
 
