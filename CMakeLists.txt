@@ -39,7 +39,7 @@ ADD_CUSTOM_COMMAND(
 #####################################
 ## HMPSX Backend Server Executable ##
 #####################################
-LINK_DIRECTORIES(/home/danyba/SIXBELL/linphone-desktop/build/OUTPUT/lib)
+LINK_DIRECTORIES(/home/danyba/SIXBELL/linphone-desktop/build/OUTPUT/lib/)
 
 SIXADD_EXE( hmpsx_msbackend_server
   src/main.cpp

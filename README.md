@@ -103,6 +103,10 @@ cmake .. -DCMAKE_BUILD_PARALLEL_LEVEL=10 -DCMAKE_BUILD_TYPE=RelWithDebInfo
 ```bash
 cmake --build . --target install --parallel 10 --config RelWithDebInfo
 ```
+* install library
+```bash
+make install
+```
 ## Instalation MediaStreamer Backend
 
 ### Compilation
@@ -149,7 +153,7 @@ make install
 To carry out the execution tests, the following repositories must be available in the work environment:
 * [api_mr]()
 * [hmp_api_mr_load_tester]()
-* [ms_backend]()
+* [ms_backend](https://gitlab.com/sixbell/productos/hmp/ms_backend)
 
 
 
