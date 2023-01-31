@@ -15,6 +15,14 @@
     * [Compilation](#compilation)
     * [Instalation](#instalation)
 * [Test and Run](#test-and-run)
+* [Profilings](#profilings)
+  * [Play G739](#play-g739)
+  * [Bargein G729 RFC2833](#bargein-g729-rfc2833)
+* [MESSAGES SUPPORTED](#message-supported)
+* [Support RTCP G729](#support-rtcp-g729)
+  * [List of Stats Supported](#list-of-stats-supported)
+    * [Sender Report](#sender-report)
+    * [Possible Stats to Send or Report](#possible-stats-to-send-orrreport)
 
 
 ## Overview
@@ -199,3 +207,45 @@ cd ~/hmp_api_mr_load_tester/
 in the latter it can be any .wav file found in the ms_backend folder
 when starting step 4 the simulation of terminal 4, indicating execution LOG in all terminals, an example execution is:
 <img src='doc/img/HMP.png'>
+
+## Profilings 
+
+### Play G729
+
+ * check #7
+ 
+For a good summary of the results
+ * #8
+ 
+With severals clients concurrently
+ * #20
+  
+Using ```api_mr```
+ * #23
+ 
+### Bargein G729 RFC2833
+
+ * check #28
+
+ * with ```api_mr``` check #29
+
+## MESSAGES SUPPORTED 
+
+Check proto file [hmp_backend.proto](hmp_backend.proto)
+
+## Support RTCP G729
+
+  - check issue #52
+
+### List of Stats Supported
+
+#### Sender Report
+
+ Check #52
+
+ * Sender's packets count
+ * Sender's octet count 
+
+#### Possible Stats to Send or Report
+
+ Check #53
