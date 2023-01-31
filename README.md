@@ -1,119 +1,36 @@
 # ms_backend
 
-HMP backend with ```mediastreamer``` support e.g. ortp, bcg729. It gives HMP support for
-codec G729.
+## Overview
 
-# Media functions
+HMP backend with ```mediastreamer``` support e.g. ortp, bcg729. It gives HMP support for codec G729.
+
+### Media functions
 
  * Play G729
  * Multiplay G729
  * Record G729
 
-# Compilation (Deprecated)
+## Requeriments
 
-## No cmake
+### Sixdevel
 
- ```bash
-gcc -I/home/christian/Sixbell/linphone/linphone-desktop/OUTPUT/desktop/include main.c -o testPlay -L/home/christian/Sixbell/linphone/linphone-desktop/OUTPUT/desktop/lib -lmediastreamer -lortp -lbctoolbox -ldl -lpthread -lm
-```
+For the compilation of ```ms_backend```, it is necessary to have sixdevel dependencies loaded in the workbench.
 
-```bash
- export LD_LIBRARY_PATH=/home/christian/Sixbell/linphone/linphone-desktop/OUTPUT/desktop/lib:$LD_LIBRARY_PATH
-```
+To perform the compilation and installation you must do the following:
 
-## Cmake(Ubuntu 20.04)
+#### Compilation
+
+* To compile the following command must be entered in the sixdevel directory, the directory is:
 
 ```bash
-cp CMakeLists.txt.ubuntu.2004 CMakeLists.txt
+cd ~/sixdevel/
 ```
+to perform build configuration, the following command should be entered:
 
 ```bash
-cmake -DCMAKE_MODULE_PATH=$DEPLOY_DIR/share/cmake/Modules -DCMAKE_INSTALL_PREFIX=$DEPLOY_DIR -DRECURSIVE_BUILD=OFF .
-make clean
-make
-```
-
- **Note: change link_directories and include_directories to where to deploy linphone-desktop**
-
-## mediastreamer2
-
-In 
-```bash
-/home/christian/Sixbell/linphone/linphone-desktop/linphone-sdk/mediastreamer2
-```
-
-Execute
-```bash
-cmake . -DCMAKE_INSTALL_PREFIX=/home/christian/Sixbell/linphone/linphone-desktop/OUTPUT/desktop -DCMAKE_PREFIX_PATH=/home/christian/Sixbell/linphone/linphone-desktop/OUTPUT/desktop -DENABLE_V4L=0 -DENABLE_SOUND=YES 
-```
-```bash
-make 
-make install
-```
-
-# Dependencies
-
-
-## All
-
-It seems to download everything needed by linphone, which work for us, because our
-app is taking the place of linphone
-
-[this is the link](https://askubuntu.com/questions/770298/how-can-a-current-version-of-linphone-be-installed)
-
-```bash
-git clone git://git.linphone.org/linphone-desktop --recursive
+cmake -DCMAKE_MODULE_PATH=$DEPLOY_DIR/share/cmake/Modules -DCMAKE_INSTALL_PREFIX=$DEPLOY_DIR -DRECURSIVE_BUILD=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON .
 ```
 
 
-# Test
 
-```bash
-gst-launch-1.0 -v udpsrc port=6002 caps="application/x-rtp" ! rtpg729depay ! avdec_g729 ! autoaudiosink
-```
 
-# Installation
-
-For a detail of ```mediastreamer2``` installation please refer to #10
-
-# Profilings 
-
-## Play G729
-
- * check #7
- 
-For a good summary of the results
- * #8
- 
-With severals clients concurrently
- * #20
-  
-Using ```api_mr```
- * #23
- 
-## Bargein G729 RFC2833
-
- * check #28
-
- * with ```api_mr``` check #29
-
-# MESSAGES SUPPORTED 
-
-Check proto file [hmp_backend.proto](hmp_backend.proto)
-
-# Support RTCP G729
-
-  - check issue #52
-
-## List of stats supported
-
-### Sender Report
-
- Check #52
-
- * Sender's packets count
- * Sender's octet count 
-
-### Possible stats to send or report
-
- Check #53
