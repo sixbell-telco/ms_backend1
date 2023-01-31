@@ -46,3 +46,12 @@ the following command should be executed:
 ```bash
 make run
 ```
+
+#### Dependencies
+
+* You should add to your environment the variables in ***[variables.env](variables.env)***, the ones that you can modified are
+  * ```BUILD_TMP_DIR```: Path where dependencies are downloaded
+  * ```DEPLOY_DIR```: Path where dependencies are installed
+  * Also you can point the variables to any branch of your dependencies, usually is a specific ```tag``` or ```develop``` branch
+
+
