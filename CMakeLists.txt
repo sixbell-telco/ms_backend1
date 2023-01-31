@@ -12,10 +12,10 @@ BUILD_REQUIRE( protobuf )
 #BUILD_REQUIRE( mediastreamer )
 #BUILD_REQUIRE( boost169 )
 
-INCLUDE_DIRECTORIES(/home/christian/Sixbell/linphone-desktop/build/linphone-sdk/desktop/include)
+INCLUDE_DIRECTORIES(/home/danyba/SIXBELL/linphone-desktop/build/linphone-sdk/desktop/include)
 
 SET( CMAKE_EXPORT_COMPILE_COMMANDS "on" )
-set( CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fno-omit-frame-pointer" )
+set( CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fno-omit-frame-pointer")
 
 ADD_DEFINITIONS( -DBOOST_LOG_DYN_LINK )
 
@@ -39,6 +39,7 @@ ADD_CUSTOM_COMMAND(
 #####################################
 ## HMPSX Backend Server Executable ##
 #####################################
+LINK_DIRECTORIES(/home/danyba/SIXBELL/linphone-desktop/build/OUTPUT/lib)
 
 SIXADD_EXE( hmpsx_msbackend_server
   src/main.cpp

@@ -11,6 +11,7 @@
     * [Dependencies](#dependencies)
   * [MediaStreamer](#mediastreamer)
     * [Download and Instalation](#download-and-instalation)
+* [Test and Run](#test-and-run)
 
 
 ## Overview
@@ -102,6 +103,54 @@ cmake .. -DCMAKE_BUILD_PARALLEL_LEVEL=10 -DCMAKE_BUILD_TYPE=RelWithDebInfo
 ```bash
 cmake --build . --target install --parallel 10 --config RelWithDebInfo
 ```
+## Instalation MediaStreamer Backend
+
+### Compilation
+
+In cmakelist you must modify line 15, which includes the local directory where the mediastreamer library is loaded:
+
+```
+INCLUDE_DIRECTORIES(~/linphone-desktop/build/linphone-sdk/desktop/include)
+```
+
+also in ubuntu to carry out these tests you must comment the BUILD_REQUIRE of ffmpeg, mediastreamer (we import it directly from its directory) and boost169
+
+Also in the section, HMPSX Backend Server Executable, a LINK must be added to the library directory:
+
+```
+LINK_DIRECTORIES(/home/danyba/SIXBELL/linphone-desktop/build/OUTPUT/lib)
+```
+After the configuration of the Cmakelist, the following sixdevel dependency configuration command must be entered:
+
+```bash
+source ~/sixdevel/variables.env
+```
+
+Next you must configure the cmake compilation parameters:
+
+```bash
+cd ~/ms_backend/
+cmake -DCMAKE_MODULE_PATH=$DEPLOY_DIR/share/cmake/Modules -DCMAKE_INSTALL_PREFIX=$DEPLOY_DIR -DRECURSIVE_BUILD=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON .
+```
+post to generate executables:
+```bash
+cmake build .
+```
+
+### Instalation
+
+To install the library you must execute in ms_backend the following command:
+```bash
+make run
+```
+
+## Test and Run
+
+To carry out the execution tests, the following repositories must be available in the work environment:
+* [api_mr]()
+* [hmp_api_mr_load_tester]()
+* [ms_backend]()
+
 
 
 
