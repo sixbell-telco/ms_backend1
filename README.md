@@ -124,6 +124,9 @@ Also in the section, HMPSX Backend Server Executable, a LINK must be added to th
 ```
 LINK_DIRECTORIES(/home/danyba/SIXBELL/linphone-desktop/build/OUTPUT/lib)
 ```
+Also add in TARGET_LINK_LIBRARIES in the first 2 lines: ```mediastreamer ortp```
+
+
 After the configuration of the Cmakelist, the following sixdevel dependency configuration command must be entered:
 
 ```bash
