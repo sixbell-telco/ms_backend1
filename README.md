@@ -11,6 +11,9 @@
     * [Dependencies](#dependencies)
   * [MediaStreamer](#mediastreamer)
     * [Download and Instalation](#download-and-instalation)
+  * [Instalation MediaStreamer Backend](#instalation-mediaStreamer-backend)
+    * [Compilation](#compilation)
+    * [Instalation](#instalation)
 * [Test and Run](#test-and-run)
 
 
@@ -124,7 +127,20 @@ Also in the section, HMPSX Backend Server Executable, a LINK must be added to th
 ```
 LINK_DIRECTORIES(/home/danyba/SIXBELL/linphone-desktop/build/OUTPUT/lib)
 ```
-Also add in TARGET_LINK_LIBRARIES in the first 2 lines: ```mediastreamer ortp```
+Also add in TARGET_LINK_LIBRARIES in the first 2 lines: ```mediastreamer ortp```, remaining as follows at the end of the CmakeList:
+```
+TARGET_LINK_LIBRARIES( hmpsx_msbackend_server 
+  mediastreamer
+  ortp
+  boost_log
+  boost_log_setup
+  boost_system
+  boost_thread
+  boost_program_options
+  protobuf
+  pthread
+)
+```
 
 
 After the configuration of the Cmakelist, the following sixdevel dependency configuration command must be entered:
