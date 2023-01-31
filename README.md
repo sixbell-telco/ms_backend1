@@ -58,7 +58,7 @@ cmake -DCMAKE_MODULE_PATH=$DEPLOY_DIR/share/cmake/Modules -DCMAKE_INSTALL_PREFIX
 the following command should be executed:
 
 ```bash
-make run
+make install
 ```
 
 #### Dependencies
@@ -151,8 +151,8 @@ make install
 ## Test and Run
 
 To carry out the execution tests, the following repositories must be available in the work environment:
-* [api_mr]()
-* [hmp_api_mr_load_tester]()
+* [api_mr](https://gitlab.com/sixbell/productos/hmp/api_mr.git)
+* [hmp_api_mr_load_tester](https://gitlab.com/sixbell/productos/hmp/hmp_api_mr_load_tester.git)
 * [ms_backend](https://gitlab.com/sixbell/productos/hmp/ms_backend)
 
 
