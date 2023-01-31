@@ -11,7 +11,7 @@
     * [Dependencies](#dependencies)
   * [MediaStreamer](#mediastreamer)
     * [Download and Instalation](#download-and-instalation)
-* [Instalation MediaStreamer Backend](#instalation-mediaStreamer-backend)
+* [Instalation MediaStreamer Backend](#instalation-mediastreamer-backend)
   * [Compilation](#compilation)
   * [Instalation](#instalation)
 * [Test and Run](#test-and-run)
