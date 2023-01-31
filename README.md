@@ -141,7 +141,7 @@ cmake build .
 
 To install the library you must execute in ms_backend the following command:
 ```bash
-make run
+make install
 ```
 
 ## Test and Run
