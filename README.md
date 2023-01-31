@@ -18,7 +18,7 @@
 * [Profilings](#profilings)
   * [Play G739](#play-g739)
   * [Bargein G729 RFC2833](#bargein-g729-rfc2833)
-* [MESSAGES SUPPORTED](#message-supported)
+* [Messages Supported](#messages-supported)
 * [Support RTCP G729](#support-rtcp-g729)
   * [List of Stats Supported](#list-of-stats-supported)
     * [Sender Report](#sender-report)
@@ -229,7 +229,7 @@ Using ```api_mr```
 
  * with ```api_mr``` check #29
 
-## MESSAGES SUPPORTED 
+## Messages Supported
 
 Check proto file [hmp_backend.proto](hmp_backend.proto)
 
