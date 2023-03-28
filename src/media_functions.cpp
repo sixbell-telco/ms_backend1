@@ -281,6 +281,11 @@ int sync_start_record(Sessions &sessions,
     ms_ticker_destroy(ticker);
   }
 
+  BOOST_LOG_TRIVIAL(trace) << "[" << static_cast<const char *>(__FUNCTION__)
+                           << "]"
+                           << "[" << req->session_id()
+                           << "] tagging this file [" << wavfile.c_str() << "]";
+
   TagLib::FileRef fileWrite(wavfile.c_str());
   TagLib::Tag *t = fileWrite.tag();
   t->setTitle("mix this wav");
