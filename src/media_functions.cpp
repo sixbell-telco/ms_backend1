@@ -98,7 +98,13 @@ void net_sync_start_record(Sessions &sessions,
   std::vector<uint8_t> writebuf;
   PackedMessage<hmp_backend::Response> resp_msg(resp);
   resp_msg.pack(writebuf);
-  boost::asio::write(socket, boost::asio::buffer(writebuf));
+  try {
+    boost::asio::write(socket, boost::asio::buffer(writebuf));
+  } catch (std::exception &e) {
+    BOOST_LOG_TRIVIAL(error)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]["
+        << req->session_id() << "]catch[" << e.what() << "]";
+  }
 }
 
 int sync_start_record(Sessions &sessions,
