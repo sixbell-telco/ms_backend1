@@ -91,6 +91,9 @@ build_rpm:el8-x86_64:
   variables:
     CI_OS: el8
     CI_ARCH: x86_64
+  rules:
+    - if: $CI_COMMIT_REF_NAME == "hotfix/77"
+      when: on_success
 
 docker:el7-x86_64:
   extends: .build_docker
