@@ -2,19 +2,16 @@
 #ifndef __PLAY_HANDLER_QOWJFOJQWEFOJQEF__
 #define __PLAY_HANDLER_QOWJFOJQWEFOJQEF__
 
-#include "Sessions.hpp"
-#include "media_functions.hpp"
-
-#include "packedmessage.h"
-
-#include "hmp_backend.pb.h"
-
 #include <boost/asio.hpp>
-
 #include <functional>
 #include <map>
 #include <memory>
 #include <string>
+
+#include "Sessions.hpp"
+#include "hmp_backend.pb.h"
+#include "media_functions.hpp"
+#include "packedmessage.h"
 
 /*enable_shared_from_this, allows an object that is currently managed by
  * share_ptr named pt to safely generate additional share_ptr instances pt1,
@@ -29,6 +26,7 @@
 class MediaProxy : public std::enable_shared_from_this<MediaProxy> {
  public:
   MediaProxy(boost::asio::io_service &service);
+  ~MediaProxy();
 
   boost::asio::ip::tcp::socket &socket();
 
