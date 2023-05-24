@@ -57,4 +57,6 @@ TARGET_LINK_LIBRARIES( hmpsx_msbackend_server
   boost_program_options
   protobuf
   pthread
+  tag
+  z
 )
