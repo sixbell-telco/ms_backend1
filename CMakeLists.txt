@@ -11,6 +11,7 @@ BUILD_REQUIRE( protobuf )
 BUILD_REQUIRE( ffmpeg OPTIONAL )
 BUILD_REQUIRE( mediastreamer )
 BUILD_REQUIRE( boost169 )
+BUILD_REQUIRE( taglib )
 
 INCLUDE_DIRECTORIES( /usr/include/taglib )
 
