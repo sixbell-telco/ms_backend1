@@ -11,7 +11,9 @@ BUILD_REQUIRE( protobuf )
 BUILD_REQUIRE( ffmpeg OPTIONAL )
 BUILD_REQUIRE( mediastreamer )
 BUILD_REQUIRE( boost169 )
+BUILD_REQUIRE( taglib )
 
+INCLUDE_DIRECTORIES( /usr/include/taglib )
 
 SET( CMAKE_EXPORT_COMPILE_COMMANDS "on" )
 set( CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fno-omit-frame-pointer")
@@ -56,4 +58,6 @@ TARGET_LINK_LIBRARIES( hmpsx_msbackend_server
   boost_program_options
   protobuf
   pthread
+  tag
+  z
 )
