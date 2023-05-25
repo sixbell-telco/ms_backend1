@@ -292,10 +292,10 @@ int sync_start_record(Sessions &sessions,
                            << "[" << req->session_id()
                            << "] tagging this file [" << wavfile.c_str() << "]";
 
-  TagLib::FileRef fileWrite(wavfile.c_str());
+  /*TagLib::FileRef fileWrite(wavfile.c_str());
   TagLib::Tag *t = fileWrite.tag();
   t->setTitle("mix this wav");
-  fileWrite.save();
+  fileWrite.save();*/
 
   sessions.erase(req->session_id());
 
