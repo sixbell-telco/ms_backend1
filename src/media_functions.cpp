@@ -753,17 +753,25 @@ void sync_stop_media(Sessions &sessions,
 
   if (ex) {
     auto &data{sessions.get(req->session_id())};
-    data->stopMedia = true;
-    auto resourceID = data->resourceID;
+    if (data != nullptr) {
+      data->stopMedia = true;
+      auto resourceID = data->resourceID;
 
-    BOOST_LOG_TRIVIAL(info)
-        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-        << "[" << req->session_id() << "] stopping media in resourceID";
+      BOOST_LOG_TRIVIAL(info)
+          << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+          << "[" << req->session_id() << "] stopping media in resourceID ex["
+          << ex << "]";
 
-    {
-      std::unique_lock<std::mutex> lk(data->mx);
-      data->ready = true;
-      data->cv.notify_one();
+      {
+        std::unique_lock<std::mutex> lk(data->mx);
+        data->ready = true;
+        data->cv.notify_one();
+      }
+    } else {
+      BOOST_LOG_TRIVIAL(error)
+          << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+          << "[" << req->session_id()
+          << "] data is nullptr, data not found on sessions map";
     }
   }
 }
