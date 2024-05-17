@@ -522,6 +522,9 @@ int sync_play(Sessions &sessions,
     ms_ticker_destroy(ticker);
   }
 
+  BOOST_LOG_TRIVIAL(trace) << "[" << static_cast<const char *>(__FUNCTION__)
+                           << "]"
+                           << "[" << req->session_id() << "] erasing session";
   sessions.erase(req->session_id());
 
   BOOST_LOG_TRIVIAL(trace) << "[" << static_cast<const char *>(__FUNCTION__)
