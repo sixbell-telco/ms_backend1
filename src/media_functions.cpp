@@ -522,6 +522,9 @@ int sync_play(Sessions &sessions,
     ms_ticker_destroy(ticker);
   }
 
+  BOOST_LOG_TRIVIAL(trace) << "[" << static_cast<const char *>(__FUNCTION__)
+                           << "]"
+                           << "[" << req->session_id() << "] erasing session";
   sessions.erase(req->session_id());
 
   BOOST_LOG_TRIVIAL(trace) << "[" << static_cast<const char *>(__FUNCTION__)
@@ -751,6 +754,11 @@ void sync_stop_media(Sessions &sessions,
           << "[" << req->session_id()
           << "] data is nullptr, data not found on sessions map";
     }
+  } else {
+    BOOST_LOG_TRIVIAL(error)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id()
+        << "] session was already erase from sessions";
   }
 }
 
