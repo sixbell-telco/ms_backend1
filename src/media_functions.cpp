@@ -751,6 +751,11 @@ void sync_stop_media(Sessions &sessions,
           << "[" << req->session_id()
           << "] data is nullptr, data not found on sessions map";
     }
+  } else {
+    BOOST_LOG_TRIVIAL(error)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id()
+        << "] session was already erase from sessions";
   }
 }
 
