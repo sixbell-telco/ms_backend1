@@ -522,35 +522,41 @@ int sync_play(Sessions &sessions,
                            << "]"
                            << "[" << req->session_id() << "] cancelled play...";
 
-  ms_ticker_detach(ticker, fplayer);
-  /*destroying everything*/
-  ms_filter_unlink(fplayer, 0, encoder, 0);
-  ms_filter_unlink(encoder, 0, rtpsend, 0);
+  {
+    std::unique_lock<std::mutex> lk(data->playDoneStopMediaMX);
+    data->playDestruction = true;
 
-  if (rtp_session != nullptr) {
-    rtp_session_destroy(rtp_session);
-  }
-  if (fplayer != nullptr) {
-    ms_filter_destroy(fplayer);
-  }
-  if (encoder != nullptr) {
-    ms_filter_destroy(encoder);
-  }
-  if (rtpsend != nullptr) {
-    ms_filter_destroy(rtpsend);
-  }
-  if (ticker != NULL) {
-    ms_ticker_destroy(ticker);
-  }
+    ms_ticker_detach(ticker, fplayer);
+    /*destroying everything*/
+    ms_filter_unlink(fplayer, 0, encoder, 0);
+    ms_filter_unlink(encoder, 0, rtpsend, 0);
 
-  BOOST_LOG_TRIVIAL(trace) << "[" << static_cast<const char *>(__FUNCTION__)
-                           << "]"
-                           << "[" << req->session_id() << "] erasing session";
-  sessions.erase(req->session_id());
+    if (rtp_session != nullptr) {
+      rtp_session_destroy(rtp_session);
+    }
+    if (fplayer != nullptr) {
+      ms_filter_destroy(fplayer);
+    }
+    if (encoder != nullptr) {
+      ms_filter_destroy(encoder);
+    }
+    if (rtpsend != nullptr) {
+      ms_filter_destroy(rtpsend);
+    }
+    if (ticker != NULL) {
+      ms_ticker_destroy(ticker);
+    }
 
-  BOOST_LOG_TRIVIAL(trace) << "[" << static_cast<const char *>(__FUNCTION__)
-                           << "]"
-                           << "[" << req->session_id() << "] play finished...";
+    BOOST_LOG_TRIVIAL(trace)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] erasing session";
+    // data->playDestruction = false;
+    sessions.erase(req->session_id());
+
+    BOOST_LOG_TRIVIAL(trace)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] play finished...";
+  }
 
   return SUCCESS;
 }
@@ -753,28 +759,36 @@ void sync_stop_media(Sessions &sessions,
                           << sessions.exist(req->session_id()) << "]";
 
   auto ex{sessions.exist(req->session_id())};
-
   if (ex) {
     auto &data{sessions.get(req->session_id())};
-    if (data != nullptr) {
-      data->stopMedia = true;
-      auto resourceID = data->resourceID;
+    {
+      std::unique_lock<std::mutex> lk(data->playDoneStopMediaMX);
+      if (sessions.exist(req->session_id())) {
+        if (data != nullptr) {
+          data->stopMedia = true;
+          auto resourceID = data->resourceID;
 
-      BOOST_LOG_TRIVIAL(info)
-          << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-          << "[" << req->session_id() << "] stopping media in resourceID ex["
-          << ex << "]";
+          BOOST_LOG_TRIVIAL(info)
+              << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+              << "[" << req->session_id()
+              << "] stopping media in resourceID ex[" << ex << "]";
 
-      {
-        std::unique_lock<std::mutex> lk(data->mx);
-        data->ready = true;
-        data->cv.notify_one();
+          {
+            std::unique_lock<std::mutex> lk(data->mx);
+            data->ready = true;
+            data->cv.notify_one();
+          }
+        } else {
+          BOOST_LOG_TRIVIAL(error)
+              << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+              << "[" << req->session_id()
+              << "] data is nullptr, data not found on sessions map";
+        }
+      } else {
+        BOOST_LOG_TRIVIAL(info)
+            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+            << "[" << req->session_id() << "] play is destroying the session";
       }
-    } else {
-      BOOST_LOG_TRIVIAL(error)
-          << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-          << "[" << req->session_id()
-          << "] data is nullptr, data not found on sessions map";
     }
   } else {
     BOOST_LOG_TRIVIAL(error)
