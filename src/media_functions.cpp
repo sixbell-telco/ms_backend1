@@ -1,6 +1,9 @@
 
 #include "media_functions.hpp"
 
+#include <fileref.h>
+#include <tag.h>
+
 #include <boost/log/trivial.hpp>
 #include <chrono>
 #include <thread>
@@ -95,7 +98,13 @@ void net_sync_start_record(Sessions &sessions,
   std::vector<uint8_t> writebuf;
   PackedMessage<hmp_backend::Response> resp_msg(resp);
   resp_msg.pack(writebuf);
-  boost::asio::write(socket, boost::asio::buffer(writebuf));
+  try {
+    boost::asio::write(socket, boost::asio::buffer(writebuf));
+  } catch (std::exception &e) {
+    BOOST_LOG_TRIVIAL(error)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]["
+        << req->session_id() << "]catch[" << e.what() << "]";
+  }
 }
 
 int sync_start_record(Sessions &sessions,
@@ -276,6 +285,16 @@ int sync_start_record(Sessions &sessions,
   if (ticker != NULL) {
     ms_ticker_destroy(ticker);
   }
+
+  BOOST_LOG_TRIVIAL(trace) << "[" << static_cast<const char *>(__FUNCTION__)
+                           << "]"
+                           << "[" << req->session_id()
+                           << "] tagging this file [" << wavfile.c_str() << "]";
+
+  /*TagLib::FileRef fileWrite(wavfile.c_str());
+  TagLib::Tag *t = fileWrite.tag();
+  t->setTitle("mix this wav");
+  fileWrite.save();*/
 
   sessions.erase(req->session_id());
 
@@ -530,6 +549,12 @@ int sync_play(Sessions &sessions,
         << "[" << static_cast<const char *>(__FUNCTION__) << "]"
         << "[" << req->session_id() << "] erasing session";
     // data->playDestruction = false;
+    // logging if the sessions exists
+    BOOST_LOG_TRIVIAL(trace)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] session exist["
+        << sessions.exist(req->session_id()) << "]";
+
     sessions.erase(req->session_id());
 
     BOOST_LOG_TRIVIAL(trace)
