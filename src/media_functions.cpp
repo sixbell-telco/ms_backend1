@@ -129,21 +129,20 @@ int sync_start_record(Sessions &sessions,
 
   RTPPayload p{static_cast<RTPPayload>(req->payload_type())};
   switch (p) {
-    case RTPPayload::G729: {
-      rtp_profile_set_payload(&rtp_profile, req->payload_type(),
-                              &payload_type_g729);
-      break;
-    }
+  case RTPPayload::G729: {
+    rtp_profile_set_payload(&rtp_profile, req->payload_type(),
+                            &payload_type_g729);
+    break;
+  }
 
-    default: {
-      BOOST_LOG_TRIVIAL(error)
-          << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-          << "[" << req->session_id()
-          << "] this backend does not support codec[" << static_cast<int>(p)
-          << "]";
+  default: {
+    BOOST_LOG_TRIVIAL(error)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] this backend does not support codec["
+        << static_cast<int>(p) << "]";
 
-      return FAIL;
-    }
+    return FAIL;
+  }
   }
 
   auto pt{rtp_profile_get_payload(&rtp_profile, req->payload_type())};
@@ -398,21 +397,20 @@ int sync_play(Sessions &sessions,
 
   RTPPayload p{static_cast<RTPPayload>(req->payload_type())};
   switch (p) {
-    case RTPPayload::G729: {
-      rtp_profile_set_payload(&rtp_profile, req->payload_type(),
-                              &payload_type_g729);
-      break;
-    }
+  case RTPPayload::G729: {
+    rtp_profile_set_payload(&rtp_profile, req->payload_type(),
+                            &payload_type_g729);
+    break;
+  }
 
-    default: {
-      BOOST_LOG_TRIVIAL(error)
-          << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-          << "[" << req->session_id()
-          << "] this backend does not support codec[" << static_cast<int>(p)
-          << "]";
+  default: {
+    BOOST_LOG_TRIVIAL(error)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] this backend does not support codec["
+        << static_cast<int>(p) << "]";
 
-      return FAIL;
-    }
+    return FAIL;
+  }
   }
 
   auto pt{rtp_profile_get_payload(&rtp_profile, req->payload_type())};
@@ -551,6 +549,12 @@ int sync_play(Sessions &sessions,
         << "[" << static_cast<const char *>(__FUNCTION__) << "]"
         << "[" << req->session_id() << "] erasing session";
     // data->playDestruction = false;
+    // logging if the sessions exists
+    BOOST_LOG_TRIVIAL(trace)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] session exist["
+        << sessions.exist(req->session_id()) << "]";
+
     sessions.erase(req->session_id());
 
     BOOST_LOG_TRIVIAL(trace)
@@ -578,21 +582,20 @@ int sync_multi_play(Sessions &sessions,
 
   RTPPayload p{static_cast<RTPPayload>(req->payload_type())};
   switch (p) {
-    case RTPPayload::G729: {
-      rtp_profile_set_payload(&rtp_profile, req->payload_type(),
-                              &payload_type_g729);
-      break;
-    }
+  case RTPPayload::G729: {
+    rtp_profile_set_payload(&rtp_profile, req->payload_type(),
+                            &payload_type_g729);
+    break;
+  }
 
-    default: {
-      BOOST_LOG_TRIVIAL(error)
-          << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-          << "[" << req->session_id()
-          << "] this backend does not support codec[" << static_cast<int>(p)
-          << "]";
+  default: {
+    BOOST_LOG_TRIVIAL(error)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "] this backend does not support codec["
+        << static_cast<int>(p) << "]";
 
-      return FAIL;
-    }
+    return FAIL;
+  }
   }
 
   auto pt{rtp_profile_get_payload(&rtp_profile, req->payload_type())};
