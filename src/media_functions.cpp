@@ -16,6 +16,7 @@
 #include "mediastreamer2/msfilter.h"
 #include "ortp/rtpsession.h"
 #include "packedmessage.h"
+#include "src/persistent_stats.hpp"
 
 const int FAIL = -1;
 const int SUCCESS = 0;
@@ -318,9 +319,10 @@ void net_async_multi_play(Sessions &sessions,
 
 void net_async_play(Sessions &sessions,
                     const std::shared_ptr<hmp_backend::Request> &req,
-                    MSFactory *factory, boost::asio::ip::tcp::socket &socket) {
-  std::thread th([&sessions, req, factory, &socket]() {
-    net_sync_play(sessions, req, factory, socket);
+                    MSFactory *factory, boost::asio::ip::tcp::socket &socket,
+                    stats_tracker_t *tracker) {
+  std::thread th([&sessions, req, factory, &socket, tracker]() {
+    net_sync_play(sessions, req, factory, socket, tracker);
   });
   th.detach();
 }
@@ -355,8 +357,9 @@ void net_sync_multi_play(Sessions &sessions,
 
 void net_sync_play(Sessions &sessions,
                    const std::shared_ptr<hmp_backend::Request> &req,
-                   MSFactory *factory, boost::asio::ip::tcp::socket &socket) {
-  sync_play(sessions, req, factory);
+                   MSFactory *factory, boost::asio::ip::tcp::socket &socket,
+                   stats_tracker_t *tracker) {
+  sync_play(sessions, req, factory, tracker);
 
   std::shared_ptr<hmp_backend::Response> resp(new hmp_backend::Response);
   resp->set_type(
@@ -382,7 +385,7 @@ void net_sync_play(Sessions &sessions,
 
 int sync_play(Sessions &sessions,
               const std::shared_ptr<hmp_backend::Request> &req,
-              MSFactory *factory) {
+              MSFactory *factory, stats_tracker_t *tracker) {
   RtpProfile rtp_profile;
 
   auto &data{session_factory(sessions, req->session_id())};
@@ -454,7 +457,7 @@ int sync_play(Sessions &sessions,
   }
 
   /*create RPT session with oRTP */
-  auto rtp_session{rtp_session_new(RTP_SESSION_SENDRECV)};
+  auto rtp_session{rtp_session_new(RTP_SESSION_SENDONLY)};
   if (rtp_session == nullptr) {
     BOOST_LOG_TRIVIAL(error)
         << "[" << static_cast<const char *>(__FUNCTION__) << "]"
@@ -475,6 +478,46 @@ int sync_play(Sessions &sessions,
                           << "[" << req->session_id()
                           << "] local port for audio[" << req->port_local()
                           << "]";
+
+  ortp_set_log_level_mask(NULL, ORTP_MESSAGE | ORTP_WARNING | ORTP_ERROR |
+                                    ORTP_FATAL);
+
+  OrtpRtcpXrConfiguration xr_config;
+  memset(&xr_config, 0, sizeof(xr_config));
+
+  // Enable RTCP XR
+  xr_config.enabled = TRUE;
+
+  // Enable statistics summary
+  xr_config.stat_summary_enabled = TRUE;
+  xr_config.stat_summary_flags =
+      OrtpRtcpXrStatSummaryLoss | OrtpRtcpXrStatSummaryDup |
+      OrtpRtcpXrStatSummaryJitt | OrtpRtcpXrStatSummaryTTL;
+
+  // Enable VoIP metrics
+  xr_config.voip_metrics_enabled = TRUE;
+
+  // Configure receiver RTT mode
+  xr_config.rcvr_rtt_mode = OrtpRtcpXrRcvrRttAll;
+  xr_config.rcvr_rtt_max_size = 10000; // Maximum RTT size in milliseconds
+  // Enable RTCP XR reports
+  // rtp_session_send_rtcp_xr_stat_summary(rtp_session);
+  rtp_session_configure_rtcp_xr(rtp_session, &xr_config);
+  rtp_session_enable_rtcp(rtp_session, TRUE);
+
+  // Make sure jitter buffer is enabled
+  rtp_session_enable_jitter_buffer(rtp_session, TRUE);
+  // Enable adaptive jitter compensation
+  rtp_session_enable_adaptive_jitter_compensation(rtp_session, TRUE);
+
+  JBParameters jb_params;
+  memset(&jb_params, 0, sizeof(jb_params));
+  jb_params.min_size = 40;   // Minimum jitter buffer size in ms
+  jb_params.nom_size = 60;   // Nominal jitter buffer size in ms
+  jb_params.max_size = 200;  // Maximum jitter buffer size in ms
+  jb_params.adaptive = TRUE; // Enable adaptive jitter buffer
+  jb_params.enabled = TRUE;  // Enable jitter buffer
+  rtp_session_set_jitter_buffer_params(rtp_session, &jb_params);
 
   ms_filter_call_method(rtpsend, MS_RTP_SEND_SET_SESSION, rtp_session);
 
@@ -524,44 +567,108 @@ int sync_play(Sessions &sessions,
   {
     std::unique_lock<std::mutex> lk(data->playDoneStopMediaMX);
     data->playDestruction = true;
+  };
 
-    ms_ticker_detach(ticker, fplayer);
-    /*destroying everything*/
-    ms_filter_unlink(fplayer, 0, encoder, 0);
-    ms_filter_unlink(encoder, 0, rtpsend, 0);
+  // Before destroying the session, update the tracker
+  stats_tracker_update_from_session(tracker, rtp_session);
 
-    if (rtp_session != nullptr) {
-      rtp_session_destroy(rtp_session);
-    }
-    if (fplayer != nullptr) {
-      ms_filter_destroy(fplayer);
-    }
-    if (encoder != nullptr) {
-      ms_filter_destroy(encoder);
-    }
-    if (rtpsend != nullptr) {
-      ms_filter_destroy(rtpsend);
-    }
-    if (ticker != NULL) {
-      ms_ticker_destroy(ticker);
-    }
+  persistent_jitter_stats_t statsp;
+  stats_tracker_get_stats(tracker, &statsp);
 
-    BOOST_LOG_TRIVIAL(trace)
-        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-        << "[" << req->session_id() << "] erasing session";
-    // data->playDestruction = false;
-    // logging if the sessions exists
-    BOOST_LOG_TRIVIAL(trace)
-        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-        << "[" << req->session_id() << "] session exist["
-        << sessions.exist(req->session_id()) << "]";
+  printf("Maximum jitter across sessions: %u\n", statsp.max_jitter);
+  printf("Average jitter buffer size: %.2f ms\n",
+         statsp.avg_jitter_buffer_size_ms);
+  printf("Number of sessions tracked: %u\n", statsp.session_count);
 
-    sessions.erase(req->session_id());
-
-    BOOST_LOG_TRIVIAL(trace)
-        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-        << "[" << req->session_id() << "] play finished...";
+  if (!rtp_session_jitter_buffer_enabled(rtp_session)) {
+    printf("Jitter buffer is not enabled!\n");
   }
+
+  if (!rtp_session_adaptive_jitter_compensation_enabled(rtp_session)) {
+    printf("Adaptive jitter compensation is not enabled!\n");
+  }
+
+  // Check if packets are being received
+  const rtp_stats_t *stats = rtp_session_get_stats(rtp_session);
+  printf("Packets received: %u\n", stats->packet_recv);
+
+  // JBParameters jb_params;
+  rtp_session_get_jitter_buffer_params(rtp_session, &jb_params);
+  printf("Jitter buffer enabled: %d\n", jb_params.enabled);
+  printf("Jitter buffer adaptive: %d\n", jb_params.adaptive);
+  printf("Jitter buffer min size: %d\n", jb_params.min_size);
+  printf("Jitter buffer nom size: %d\n", jb_params.nom_size);
+  printf("Jitter buffer max size: %d\n", jb_params.max_size);
+
+  auto rtpStats{rtp_session_get_stats(rtp_session)};
+  auto rtpJitterStats{rtp_session_get_jitter_stats(rtp_session)};
+
+  BOOST_LOG_TRIVIAL(trace) << "[" << static_cast<const char *>(__FUNCTION__)
+                           << "]"
+                           << "[" << req->session_id() << "] packet sent["
+                           << rtpStats->packet_sent << "]packet recv["
+                           << rtpStats->packet_recv << "]sent rtcp packets["
+                           << rtpStats->sent_rtcp_packets
+                           << "] recv rtcp packets["
+                           << rtpStats->recv_rtcp_packets << "]";
+  BOOST_LOG_TRIVIAL(trace) << "[" << static_cast<const char *>(__FUNCTION__)
+                           << "]"
+                           << "[" << req->session_id() << "] max jitter["
+                           << rtpJitterStats->max_jitter << "]sum jitter["
+                           << rtpJitterStats->sum_jitter
+                           << "]jitter buffer size ms["
+                           << rtpJitterStats->jitter_buffer_size_ms
+                           << "]jitter ts[" << rtpJitterStats->max_jitter_ts
+                           << "]";
+
+  ms_ticker_detach(ticker, fplayer);
+  /*destroying everything*/
+  ms_filter_unlink(fplayer, 0, encoder, 0);
+  ms_filter_unlink(encoder, 0, rtpsend, 0);
+
+  if (rtp_session != nullptr) {
+    rtp_session_destroy(rtp_session);
+  }
+  if (fplayer != nullptr) {
+    ms_filter_destroy(fplayer);
+  }
+  if (encoder != nullptr) {
+    ms_filter_destroy(encoder);
+  }
+  if (rtpsend != nullptr) {
+    ms_filter_destroy(rtpsend);
+  }
+  if (ticker != NULL) {
+    ms_ticker_destroy(ticker);
+  }
+
+  auto st{ortp_get_global_stats()};
+  BOOST_LOG_TRIVIAL(trace) << "[" << static_cast<const char *>(__FUNCTION__)
+                           << "]"
+                           << "[" << req->session_id() << "] packet sent["
+                           << st->packet_sent << "]packet recv["
+                           << st->packet_recv << "]sent rtcp packets["
+                           << st->sent_rtcp_packets << "] recv rtcp packets["
+                           << st->recv_rtcp_packets << "]";
+
+  ortp_global_stats_display();
+  ortp_logv_flush();
+
+  BOOST_LOG_TRIVIAL(trace) << "[" << static_cast<const char *>(__FUNCTION__)
+                           << "]"
+                           << "[" << req->session_id() << "] erasing session";
+  // data->playDestruction = false;
+  // logging if the sessions exists
+  BOOST_LOG_TRIVIAL(trace) << "[" << static_cast<const char *>(__FUNCTION__)
+                           << "]"
+                           << "[" << req->session_id() << "] session exist["
+                           << sessions.exist(req->session_id()) << "]";
+
+  sessions.erase(req->session_id());
+
+  BOOST_LOG_TRIVIAL(trace) << "[" << static_cast<const char *>(__FUNCTION__)
+                           << "]"
+                           << "[" << req->session_id() << "] play finished...";
 
   return SUCCESS;
 }

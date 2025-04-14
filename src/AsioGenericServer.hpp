@@ -2,6 +2,7 @@
 #define __ASIO_GENERIC_SERVER_QIJFQIWEJFIQWEJF__
 
 #include "Sessions.hpp"
+#include "src/persistent_stats.hpp"
 
 #include <boost/log/trivial.hpp>
 
@@ -11,13 +12,14 @@
 #include <thread>
 #include <vector>
 
-template <typename ConnectionHandler>
-class AsioGenericServer {
+template <typename ConnectionHandler> class AsioGenericServer {
   using shared_handler_t = std::shared_ptr<ConnectionHandler>;
 
- public:
+public:
   AsioGenericServer(int thread_count = 1)
-      : thread_count_(thread_count), acceptor_(io_service_) {}
+      : thread_count_(thread_count), acceptor_(io_service_) {
+    tracker = stats_tracker_new();
+  }
 
   void start(const std::string ip, const int port) {
     BOOST_LOG_TRIVIAL(info)
@@ -53,7 +55,7 @@ class AsioGenericServer {
     }
   }
 
- private:
+private:
   void handle_new_connection(shared_handler_t handler,
                              const boost::system::error_code &error) {
     BOOST_LOG_TRIVIAL(info)
@@ -67,7 +69,7 @@ class AsioGenericServer {
       return;
     }
 
-    handler->start(_sessions);
+    handler->start(_sessions, tracker);
 
     auto new_handler = std::make_shared<ConnectionHandler>(io_service_);
     acceptor_.async_accept(new_handler->socket(), [=](auto ec) {
@@ -75,12 +77,13 @@ class AsioGenericServer {
     });
   }
 
- private:
+private:
   int thread_count_;
   std::vector<std::thread> thread_pool_;
   boost::asio::io_service io_service_;
   boost::asio::ip::tcp::acceptor acceptor_;
   Sessions _sessions;
+  stats_tracker_t *tracker;
 };
 
-#endif  //__ASIO_GENERIC_SERVER_QIJFQIWEJFIQWEJF__
+#endif //__ASIO_GENERIC_SERVER_QIJFQIWEJFIQWEJF__

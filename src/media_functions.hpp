@@ -11,6 +11,7 @@
 
 #include "Sessions.hpp"
 #include "hmp_backend.pb.h"
+#include "src/persistent_stats.hpp"
 
 void net_sync_stop_record(Sessions &sessions,
                           const std::shared_ptr<hmp_backend::Request> &req,
@@ -35,7 +36,8 @@ int sync_start_record(Sessions &sessions,
 
 void net_async_play(Sessions &sessions,
                     const std::shared_ptr<hmp_backend::Request> &req,
-                    MSFactory *factory, boost::asio::ip::tcp::socket &socket);
+                    MSFactory *factory, boost::asio::ip::tcp::socket &socket,
+                    stats_tracker_t *tracker);
 void net_async_multi_play(Sessions &sessions,
                           const std::shared_ptr<hmp_backend::Request> &req,
                           MSFactory *factory,
@@ -43,14 +45,15 @@ void net_async_multi_play(Sessions &sessions,
 
 void net_sync_play(Sessions &sessions,
                    const std::shared_ptr<hmp_backend::Request> &req,
-                   MSFactory *factory, boost::asio::ip::tcp::socket &socket);
+                   MSFactory *factory, boost::asio::ip::tcp::socket &socket,
+                   stats_tracker_t *tracker);
 void net_sync_multi_play(Sessions &sessions,
                          const std::shared_ptr<hmp_backend::Request> &req,
                          MSFactory *factory,
                          boost::asio::ip::tcp::socket &socket);
 int sync_play(Sessions &sessions,
               const std::shared_ptr<hmp_backend::Request> &req,
-              MSFactory *factory);
+              MSFactory *factory, stats_tracker_t *tracker);
 int sync_multi_play(Sessions &sessions,
                     const std::shared_ptr<hmp_backend::Request> &req,
                     MSFactory *factory);
@@ -61,4 +64,4 @@ void net_sync_stop_media(Sessions &sessions,
 void sync_stop_media(Sessions &sessions,
                      const std::shared_ptr<hmp_backend::Request> &req);
 
-#endif  //__MEDIA_FUNCTIONS_IFOJIEORIJFEOIRFJ__
+#endif //__MEDIA_FUNCTIONS_IFOJIEORIJFEOIRFJ__

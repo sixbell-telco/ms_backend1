@@ -1,6 +1,7 @@
 
 
 #include "MediaProxy.hpp"
+#include "src/persistent_stats.hpp"
 
 #include <boost/log/trivial.hpp>
 #include <condition_variable>
@@ -16,24 +17,28 @@ MediaProxy::~MediaProxy() { ms_factory_destroy(_factory); }
 
 boost::asio::ip::tcp::socket &MediaProxy::socket() { return _socket; }
 
-void MediaProxy::start(Sessions &sessions) { start_read_header(sessions); }
+void MediaProxy::start(Sessions &sessions, stats_tracker_t *tracker) {
+  start_read_header(sessions, tracker);
+}
 
-void MediaProxy::start_read_header(Sessions &sessions) {
+void MediaProxy::start_read_header(Sessions &sessions,
+                                   stats_tracker_t *tracker) {
   _readbuf.resize(HEADER_SIZE);
 
   boost::asio::async_read(
       _socket, boost::asio::buffer(_readbuf),
-      [me = shared_from_this(), &sessions](const boost::system::error_code &ec,
-                                           size_t bytes_xfer) {
-        me->handle_read_header_done(ec, sessions);
+      [me = shared_from_this(), &sessions,
+       tracker](const boost::system::error_code &ec, size_t bytes_xfer) {
+        me->handle_read_header_done(ec, sessions, tracker);
       });
 }
 
 void MediaProxy::handle_read_header_done(const boost::system::error_code &error,
-                                         Sessions &sessions) {
+                                         Sessions &sessions,
+                                         stats_tracker_t *tracker) {
   if (!error) {
     unsigned msg_len = _packed_request.decode_header(_readbuf);
-    start_read_body(msg_len, sessions);
+    start_read_body(msg_len, sessions, tracker);
   } else if (error.value() == boost::asio::error::eof) {
     BOOST_LOG_TRIVIAL(trace)
         << "[" << static_cast<const char *>(__FUNCTION__) << "]"
@@ -45,25 +50,27 @@ void MediaProxy::handle_read_header_done(const boost::system::error_code &error,
   }
 }
 
-void MediaProxy::start_read_body(int msg_len, Sessions &sessions) {
+void MediaProxy::start_read_body(int msg_len, Sessions &sessions,
+                                 stats_tracker_t *tracker) {
   _readbuf.resize(HEADER_SIZE + msg_len);
   boost::asio::mutable_buffers_1 buf =
       boost::asio::buffer(&_readbuf[HEADER_SIZE], msg_len);
 
   boost::asio::async_read(
       _socket, buf,
-      [me = shared_from_this(), &sessions](const boost::system::error_code &ec,
-                                           size_t bytes_xfer) {
-        me->handle_read_body_done(ec, sessions);
+      [me = shared_from_this(), &sessions,
+       tracker](const boost::system::error_code &ec, size_t bytes_xfer) {
+        me->handle_read_body_done(ec, sessions, tracker);
       });
 }
 
 void MediaProxy::handle_read_body_done(const boost::system::error_code &error,
-                                       Sessions &sessions) {
+                                       Sessions &sessions,
+                                       stats_tracker_t *tracker) {
   if (!error) {
     /*service function handles all the logic of the service!!!!, bussiness
      * logic*/
-    service(sessions);
+    service(sessions, tracker);
     /************/
     /*with this call now we can receive several message over the same tcp/ip
      * connection,
@@ -72,7 +79,7 @@ void MediaProxy::handle_read_body_done(const boost::system::error_code &error,
      * efficient. I REPEAT with this call now the server design in terms of
      * networking, is one connection by API-MR session, this can be change
      * easily now if required*/
-    start_read_header(sessions);
+    start_read_header(sessions, tracker);
 
   } else {
     BOOST_LOG_TRIVIAL(error)
@@ -81,7 +88,7 @@ void MediaProxy::handle_read_body_done(const boost::system::error_code &error,
   }
 }
 
-void MediaProxy::service(Sessions &sessions) {
+void MediaProxy::service(Sessions &sessions, stats_tracker_t *tracker) {
   // auto req = std::shared_ptr<hmp_backend::Request>(new
   // hmp_backend::Request());
   auto req = std::make_shared<hmp_backend::Request>();
@@ -89,7 +96,7 @@ void MediaProxy::service(Sessions &sessions) {
                                              _readbuf.size() - HEADER_SIZE);
 
   if (parsedReqWorked) {
-    prepare_response(req, sessions);
+    prepare_response(req, sessions, tracker);
   }
 }
 
@@ -99,97 +106,104 @@ int fileSize(const std::string &file) {
 }
 
 void MediaProxy::prepare_response(
-    const std::shared_ptr<hmp_backend::Request> &req, Sessions &sessions) {
+    const std::shared_ptr<hmp_backend::Request> &req, Sessions &sessions,
+    stats_tracker_t *tracker) {
   std::shared_ptr<hmp_backend::Response> resp(new hmp_backend::Response);
 
   std::string value;
   switch (req->type()) {
-    case hmp_backend::Request::PLAY: {
-      std::ifstream ifile(req->play().file());
+  case hmp_backend::Request::PLAY: {
+    std::ifstream ifile(req->play().file());
 
-      if (ifile && (fileSize(req->play().file()) > 0)) {
-        int32_t portRemote = req->port_remote();
-
-        BOOST_LOG_TRIVIAL(trace)
-            << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-            << "[" << req->session_id() << "]start Playing to ip["
-            << req->ip_remote() << "] port[" << portRemote << "] from file["
-            << req->play().file() << "]";
-
-        net_async_play(sessions, req, _factory, _socket);
-
-      } else {
-        BOOST_LOG_TRIVIAL(error)
-            << "[" << static_cast<const char *>(__FUNCTION__) << "]["
-            << req->session_id() << "]file not found! or empty!["
-            << req->play().file() << "]";
-
-        /*responding via networking*/
-        auto resp = std::make_shared<hmp_backend::Response>();
-        resp->set_type(hmp_backend::Response_ResponseType::
-                           Response_ResponseType_PLAY_ERROR);
-        resp->set_session_id(req->session_id());
-        std::vector<uint8_t> writebuf;
-        PackedMessage<hmp_backend::Response> resp_msg(resp);
-        resp_msg.pack(writebuf);
-        boost::asio::write(socket(), boost::asio::buffer(writebuf));
-      }
-      break;
-    }
-
-    case hmp_backend::Request::START_RECORD: {
+    if (ifile && (fileSize(req->play().file()) > 0)) {
       int32_t portRemote = req->port_remote();
 
       BOOST_LOG_TRIVIAL(trace)
           << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-          << "[" << req->session_id() << "]start recording at ip["
-          << req->ip_local() << "] port[" << req->port_local() << "] to file["
-          << req->start_record().file() << "]";
+          << "[" << req->session_id() << "]start Playing to ip["
+          << req->ip_remote() << "] port[" << portRemote << "] from file["
+          << req->play().file() << "]";
 
-      net_async_start_record(sessions, req, _factory, _socket);
+      persistent_jitter_stats_t stats;
+      stats_tracker_get_stats(tracker, &stats);
 
-      break;
-    }
+      // Print some statistics
+      printf("Number of sessions tracked: %u\n", stats.session_count);
 
-    case hmp_backend::Request::STOP_RECORD: {
-      BOOST_LOG_TRIVIAL(trace)
-          << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-          << "[" << req->session_id() << "]stop Recording from ip["
-          << req->ip_local() << "] port[" << req->port_local() << "]";
+      net_async_play(sessions, req, _factory, _socket, tracker);
 
-      net_sync_stop_record(sessions, req, _socket);
-      break;
-    }
-
-    case hmp_backend::Request::MULTI_PLAY: {
-      int32_t portRemote = req->port_remote();
-
-      BOOST_LOG_TRIVIAL(trace)
-          << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-          << "[" << req->session_id() << "]start MultiPlaying to ip["
-          << req->ip_remote() << "] port[" << portRemote << "] from file size["
-          << req->multi_play().files().size() << "]";
-
-      net_async_multi_play(sessions, req, _factory, _socket);
-
-      break;
-    }
-
-    case hmp_backend::Request::STOP_MEDIA: {
-      BOOST_LOG_TRIVIAL(trace)
-          << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-          << "[" << req->session_id() << "]stop media from ip["
-          << req->ip_local() << "] port[" << req->port_local() << "]";
-
-      net_sync_stop_media(sessions, req, _socket);
-
-      break;
-    }
-
-    default:
+    } else {
       BOOST_LOG_TRIVIAL(error)
-          << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-          << "unknown request type [" << req->type() << "]";
-      break;
+          << "[" << static_cast<const char *>(__FUNCTION__) << "]["
+          << req->session_id() << "]file not found! or empty!["
+          << req->play().file() << "]";
+
+      /*responding via networking*/
+      auto resp = std::make_shared<hmp_backend::Response>();
+      resp->set_type(
+          hmp_backend::Response_ResponseType::Response_ResponseType_PLAY_ERROR);
+      resp->set_session_id(req->session_id());
+      std::vector<uint8_t> writebuf;
+      PackedMessage<hmp_backend::Response> resp_msg(resp);
+      resp_msg.pack(writebuf);
+      boost::asio::write(socket(), boost::asio::buffer(writebuf));
+    }
+    break;
+  }
+
+  case hmp_backend::Request::START_RECORD: {
+    int32_t portRemote = req->port_remote();
+
+    BOOST_LOG_TRIVIAL(trace)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "]start recording at ip["
+        << req->ip_local() << "] port[" << req->port_local() << "] to file["
+        << req->start_record().file() << "]";
+
+    net_async_start_record(sessions, req, _factory, _socket);
+
+    break;
+  }
+
+  case hmp_backend::Request::STOP_RECORD: {
+    BOOST_LOG_TRIVIAL(trace)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "]stop Recording from ip["
+        << req->ip_local() << "] port[" << req->port_local() << "]";
+
+    net_sync_stop_record(sessions, req, _socket);
+    break;
+  }
+
+  case hmp_backend::Request::MULTI_PLAY: {
+    int32_t portRemote = req->port_remote();
+
+    BOOST_LOG_TRIVIAL(trace)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "]start MultiPlaying to ip["
+        << req->ip_remote() << "] port[" << portRemote << "] from file size["
+        << req->multi_play().files().size() << "]";
+
+    net_async_multi_play(sessions, req, _factory, _socket);
+
+    break;
+  }
+
+  case hmp_backend::Request::STOP_MEDIA: {
+    BOOST_LOG_TRIVIAL(trace)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "[" << req->session_id() << "]stop media from ip[" << req->ip_local()
+        << "] port[" << req->port_local() << "]";
+
+    net_sync_stop_media(sessions, req, _socket);
+
+    break;
+  }
+
+  default:
+    BOOST_LOG_TRIVIAL(error)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+        << "unknown request type [" << req->type() << "]";
+    break;
   }
 }

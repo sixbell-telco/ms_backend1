@@ -12,6 +12,7 @@
 #include "hmp_backend.pb.h"
 #include "media_functions.hpp"
 #include "packedmessage.h"
+#include "src/persistent_stats.hpp"
 
 /*enable_shared_from_this, allows an object that is currently managed by
  * share_ptr named pt to safely generate additional share_ptr instances pt1,
@@ -24,31 +25,32 @@
  * */
 
 class MediaProxy : public std::enable_shared_from_this<MediaProxy> {
- public:
+public:
   MediaProxy(boost::asio::io_service &service);
   ~MediaProxy();
 
   boost::asio::ip::tcp::socket &socket();
 
-  void start(Sessions &sessions);
+  void start(Sessions &sessions, stats_tracker_t *tracker);
 
- private:
-  void start_read_header(Sessions &sessions);
+private:
+  void start_read_header(Sessions &sessions, stats_tracker_t *tracker);
 
   void handle_read_header_done(const boost::system::error_code &error,
-                               Sessions &sessions);
+                               Sessions &sessions, stats_tracker_t *tracker);
 
-  void start_read_body(int msg_len, Sessions &sessions);
+  void start_read_body(int msg_len, Sessions &sessions,
+                       stats_tracker_t *tracker);
 
   void handle_read_body_done(const boost::system::error_code &error,
-                             Sessions &sessions);
+                             Sessions &sessions, stats_tracker_t *tracker);
 
-  void service(Sessions &sessions);
+  void service(Sessions &sessions, stats_tracker_t *tracker);
 
   void prepare_response(const std::shared_ptr<hmp_backend::Request> &req,
-                        Sessions &sessions);
+                        Sessions &sessions, stats_tracker_t *tracker);
 
- private:
+private:
   boost::asio::ip::tcp::socket _socket;
   boost::asio::io_service::strand _write_strand;
   boost::asio::streambuf _in_packet;
@@ -57,4 +59,4 @@ class MediaProxy : public std::enable_shared_from_this<MediaProxy> {
   MSFactory *_factory;
 };
 
-#endif  //__PLAY_HANDLER_QOWJFOJQWEFOJQEF__
+#endif //__PLAY_HANDLER_QOWJFOJQWEFOJQEF__
