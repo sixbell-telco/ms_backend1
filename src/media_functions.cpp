@@ -468,6 +468,7 @@ int sync_play(Sessions &sessions,
   rtp_session_set_remote_addr(rtp_session, req->ip_remote().c_str(),
                               req->port_remote());
   rtp_session_set_payload_type(rtp_session, req->payload_type());
+  rtp_session_enable_rtcp(rtp_session, TRUE);
 
   BOOST_LOG_TRIVIAL(info) << "[" << static_cast<const char *>(__FUNCTION__)
                           << "]"
