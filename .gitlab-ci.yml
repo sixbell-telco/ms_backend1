@@ -98,14 +98,6 @@ docker:el7-x86_64:
     CI_OS: el7
     CI_ARCH: x86_64
     BASEIMAGE: $CI_REGISTRY_IMAGE/base-$CI_OS:$CI_ARCH
-    DOCKER_TAG: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_SLUG-$CI_OS:$CI_ARCH
-  rules:
-    - if: $CI_COMMIT_TAG
-      when: on_success
-    - if: $CI_COMMIT_REF_NAME =~ /^release\/.*$/
-      when: on_success
-    - if: $CI_COMMIT_REF_NAME == "develop"
-      when: on_success
 
 docker:el8-x86_64:
   extends: .build_docker
@@ -113,11 +105,3 @@ docker:el8-x86_64:
     CI_OS: el8
     CI_ARCH: x86_64
     BASEIMAGE: $CI_REGISTRY_IMAGE/base-$CI_OS:$CI_ARCH
-    DOCKER_TAG: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_SLUG-$CI_OS:$CI_ARCH
-  rules:
-    - if: $CI_COMMIT_TAG
-      when: on_success
-    - if: $CI_COMMIT_REF_NAME =~ /^release\/.*$/
-      when: on_success
-    - if: $CI_COMMIT_REF_NAME == "develop"
-      when: on_success
