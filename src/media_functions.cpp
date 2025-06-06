@@ -490,9 +490,9 @@ int sync_play(Sessions &sessions,
 
   // Enable statistics summary
   xr_config.stat_summary_enabled = TRUE;
-  xr_config.stat_summary_flags =
-      OrtpRtcpXrStatSummaryLoss | OrtpRtcpXrStatSummaryDup |
-      OrtpRtcpXrStatSummaryJitt | OrtpRtcpXrStatSummaryTTL;
+  // xr_config.stat_summary_flags =
+  //     OrtpRtcpXrStatSummaryLoss | OrtpRtcpXrStatSummaryDup |
+  //     OrtpRtcpXrStatSummaryJitt | OrtpRtcpXrStatSummaryTTL;
 
   // Enable VoIP metrics
   xr_config.voip_metrics_enabled = TRUE;
@@ -606,9 +606,9 @@ int sync_play(Sessions &sessions,
   BOOST_LOG_TRIVIAL(trace) << "[" << static_cast<const char *>(__FUNCTION__)
                            << "]"
                            << "[" << req->session_id() << "] packet sent["
-                           << rtpStats->packet_sent << "]packet recv["
-                           << rtpStats->packet_recv << "]sent rtcp packets["
-                           << rtpStats->sent_rtcp_packets
+                           << rtpStats->sent << "]packet recv["
+                           << rtpStats->recv << "]sent rtcp packets["
+                           << rtpStats->cum_packet_loss
                            << "] recv rtcp packets["
                            << rtpStats->recv_rtcp_packets << "]";
   BOOST_LOG_TRIVIAL(trace) << "[" << static_cast<const char *>(__FUNCTION__)
