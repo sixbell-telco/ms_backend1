@@ -462,9 +462,12 @@ int sync_play(Sessions &sessions,
     return FAIL;
   }
 
-  rtp_session_set_local_addr(rtp_session, "0.0.0.0", req->port_local(), -1);
+  rtp_session_rtcp_enabled(rtp_session);
+
   rtp_session_set_symmetric_rtp(rtp_session, true);
 
+  rtp_session_set_local_addr(rtp_session, "0.0.0.0", req->port_local(), 
+  req->port_local()+1);
   rtp_session_set_remote_addr(rtp_session, req->ip_remote().c_str(),
                               req->port_remote());
   rtp_session_set_payload_type(rtp_session, req->payload_type());
