@@ -852,12 +852,11 @@ void write_rtp_stats_to_csv(const std::string &session_id,
   timestamp = timestamp.substr(0, timestamp.length() - 1); // Remove newline
 
   // Write CSV header
-  std::cout << "CDRCSV "
-               "timestamp,session_id,ssrc,packets_sent,packets_recv,packets_"
+  std::cout << "timestamp,session_id,ssrc,packets_sent,packets_recv,packets_"
                "lost,jitter\n";
 
   // Write statistics
-  std::cout << "CDRCSV " << timestamp << "," << session_id << "," << ssrc << ","
+  std::cout << timestamp << "," << session_id << "," << ssrc << ","
             << stats->sent << "," << stats->recv << ","
             << stats->cum_packet_loss << "," << jitter_stats->jitter << "\n";
 }
