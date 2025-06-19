@@ -1,4 +1,3 @@
-
 #include "media_functions.hpp"
 
 #include <fileref.h>
@@ -6,6 +5,9 @@
 
 #include <boost/log/trivial.hpp>
 #include <chrono>
+#include <ctime>
+#include <fstream>
+#include <iostream>
 #include <thread>
 
 #include "RTPPayload.hpp"
@@ -14,6 +16,8 @@
 #include "mediastreamer2/msfileplayer.h"
 #include "mediastreamer2/msfilerec.h"
 #include "mediastreamer2/msfilter.h"
+#include "ortp/rtcp.h"
+#include "ortp/rtp.h"
 #include "ortp/rtpsession.h"
 #include "packedmessage.h"
 
@@ -241,6 +245,20 @@ int sync_start_record(Sessions &sessions,
   }
   ms_ticker_attach(ticker, rtprecv);
 
+  auto stats{rtp_session_get_stats(rtp_session)};
+  auto rtpJitterStats{rtp_session_get_jitter_stats(rtp_session)};
+
+  // Log the initial statistics
+  BOOST_LOG_TRIVIAL(info) << "[" << static_cast<const char *>(__FUNCTION__)
+                          << "]"
+                          << "[" << req->session_id()
+                          << "] Initial RTP Statistics:"
+                          << " ssrc=" << rtp_session->snd.ssrc
+                          << " packets_sent=" << stats->sent
+                          << " packets_recv=" << stats->recv
+                          << " packets_lost=" << stats->cum_packet_loss
+                          << " jitter=" << rtpJitterStats->jitter;
+
   // UserData ud;
   ms_filter_add_notify_callback(frecorder, (MSFilterNotifyFunc)play_filter_cb,
                                 &data, TRUE);
@@ -261,6 +279,17 @@ int sync_start_record(Sessions &sessions,
                            << "]"
                            << "[" << req->session_id()
                            << "] cancelling  record...";
+
+  // Log the final statistics
+  BOOST_LOG_TRIVIAL(info) << "[" << static_cast<const char *>(__FUNCTION__)
+                          << "]"
+                          << "[" << req->session_id()
+                          << "] Final RTP Statistics:"
+                          << " ssrc=" << rtp_session->snd.ssrc
+                          << " packets_sent=" << stats->sent
+                          << " packets_recv=" << stats->recv
+                          << " packets_lost=" << stats->cum_packet_loss
+                          << " jitter=" << rtpJitterStats->jitter;
 
   ms_filter_call_method_noarg(frecorder, MS_FILE_REC_STOP);
   ms_filter_call_method_noarg(frecorder, MS_FILE_REC_CLOSE);
@@ -303,6 +332,8 @@ int sync_start_record(Sessions &sessions,
                            << "[" << req->session_id()
                            << "] record finished...";
 
+  write_rtp_stats_to_csv(req->session_id(), stats, rtpJitterStats,
+                         rtp_session->snd.ssrc);
   return SUCCESS;
 }
 
@@ -462,9 +493,11 @@ int sync_play(Sessions &sessions,
     return FAIL;
   }
 
-  rtp_session_set_local_addr(rtp_session, "0.0.0.0", req->port_local(), -1);
+  rtp_session_rtcp_enabled(rtp_session);
   rtp_session_set_symmetric_rtp(rtp_session, true);
 
+  rtp_session_set_local_addr(rtp_session, "0.0.0.0", req->port_local(),
+                             req->port_local() + 1);
   rtp_session_set_remote_addr(rtp_session, req->ip_remote().c_str(),
                               req->port_remote());
   rtp_session_set_payload_type(rtp_session, req->payload_type());
@@ -506,6 +539,20 @@ int sync_play(Sessions &sessions,
   }
   ms_ticker_attach(ticker, fplayer);
 
+  auto stats{rtp_session_get_stats(rtp_session)};
+  auto rtpJitterStats{rtp_session_get_jitter_stats(rtp_session)};
+
+  // Log the initial statistics
+  BOOST_LOG_TRIVIAL(info) << "[" << static_cast<const char *>(__FUNCTION__)
+                          << "]"
+                          << "[" << req->session_id()
+                          << "] Initial RTP Statistics:"
+                          << " ssrc=" << rtp_session->snd.ssrc
+                          << " packets_sent=" << stats->sent
+                          << " packets_recv=" << stats->recv
+                          << " packets_lost=" << stats->cum_packet_loss
+                          << " jitter=" << rtpJitterStats->jitter;
+
   // UserData ud;
   ms_filter_add_notify_callback(fplayer, (MSFilterNotifyFunc)play_filter_cb,
                                 &data, TRUE);
@@ -519,7 +566,16 @@ int sync_play(Sessions &sessions,
   BOOST_LOG_TRIVIAL(trace) << "[" << static_cast<const char *>(__FUNCTION__)
                            << "]"
                            << "[" << req->session_id() << "] cancelled play...";
-
+  // Log the final statistics
+  BOOST_LOG_TRIVIAL(info) << "[" << static_cast<const char *>(__FUNCTION__)
+                          << "]"
+                          << "[" << req->session_id()
+                          << "] Final RTP Statistics:"
+                          << " ssrc=" << rtp_session->snd.ssrc
+                          << " packets_sent=" << stats->sent
+                          << " packets_recv=" << stats->recv
+                          << " packets_lost=" << stats->cum_packet_loss
+                          << " jitter=" << rtpJitterStats->jitter;
   {
     std::unique_lock<std::mutex> lk(data->playDoneStopMediaMX);
     data->playDestruction = true;
@@ -562,6 +618,8 @@ int sync_play(Sessions &sessions,
         << "[" << req->session_id() << "] play finished...";
   }
 
+  write_rtp_stats_to_csv(req->session_id(), stats, rtpJitterStats,
+                         rtp_session->snd.ssrc);
   return SUCCESS;
 }
 
@@ -679,6 +737,21 @@ int sync_multi_play(Sessions &sessions,
     return FAIL;
   }
   ms_ticker_attach(ticker, fplayer);
+
+  auto stats{rtp_session_get_stats(rtp_session)};
+  auto rtpJitterStats{rtp_session_get_jitter_stats(rtp_session)};
+
+  // Log the initial statistics
+  BOOST_LOG_TRIVIAL(info) << "[" << static_cast<const char *>(__FUNCTION__)
+                          << "]"
+                          << "[" << req->session_id()
+                          << "] Initial RTP Statistics:"
+                          << " ssrc=" << rtp_session->snd.ssrc
+                          << " packets_sent=" << stats->sent
+                          << " packets_recv=" << stats->recv
+                          << " packets_lost=" << stats->cum_packet_loss
+                          << " jitter=" << rtpJitterStats->jitter;
+
   for (auto i{0}; i < files.size(); ++i) {
     ms_filter_call_method(fplayer, MS_FILE_PLAYER_OPEN,
                           (void *)files[i].c_str());
@@ -726,6 +799,17 @@ int sync_multi_play(Sessions &sessions,
   }
   ms_ticker_detach(ticker, fplayer);
 
+  // Log the final statistics
+  BOOST_LOG_TRIVIAL(info) << "[" << static_cast<const char *>(__FUNCTION__)
+                          << "]"
+                          << "[" << req->session_id()
+                          << "] Final RTP Statistics:"
+                          << " ssrc=" << rtp_session->snd.ssrc
+                          << " packets_sent=" << stats->sent
+                          << " packets_recv=" << stats->recv
+                          << " packets_lost=" << stats->cum_packet_loss
+                          << " jitter=" << rtpJitterStats->jitter;
+
   ms_filter_unlink(fplayer, 0, encoder, 0);
   ms_filter_unlink(encoder, 0, rtpsend, 0);
 
@@ -751,6 +835,8 @@ int sync_multi_play(Sessions &sessions,
                            << "]"
                            << "[" << req->session_id() << "] play finished...";
 
+  write_rtp_stats_to_csv(req->session_id(), stats, rtpJitterStats,
+                         rtp_session->snd.ssrc);
   return SUCCESS;
 }
 
@@ -809,4 +895,23 @@ void net_sync_stop_media(Sessions &sessions,
                           << "[" << req->session_id() << "]";
 
   sync_stop_media(sessions, req);
+}
+
+void write_rtp_stats_to_csv(const std::string &session_id,
+                            const rtp_stats_t *stats,
+                            const jitter_stats_t *jitter_stats, uint32_t ssrc) {
+  // Get current timestamp
+  auto now = std::chrono::system_clock::now();
+  auto now_time_t = std::chrono::system_clock::to_time_t(now);
+  std::string timestamp = std::ctime(&now_time_t);
+  timestamp = timestamp.substr(0, timestamp.length() - 1); // Remove newline
+
+  // Write CSV header
+  std::cout << "timestamp,session_id,ssrc,packets_sent,packets_recv,packets_"
+               "lost,jitter\n";
+
+  // Write statistics
+  std::cout << timestamp << "," << session_id << "," << ssrc << ","
+            << stats->sent << "," << stats->recv << ","
+            << stats->cum_packet_loss << "," << jitter_stats->jitter << "\n";
 }

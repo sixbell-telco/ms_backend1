@@ -6,11 +6,18 @@
 #include <mediastreamer2/msrtp.h>
 #include <mediastreamer2/msticker.h>
 #include <ortp/rtpsession.h>
+#include "ortp/rtp.h"
+#include "ortp/rtcp.h"
 
 #include <boost/asio.hpp>
 
 #include "Sessions.hpp"
 #include "hmp_backend.pb.h"
+
+void write_rtp_stats_to_csv(const std::string& session_id, 
+                           const rtp_stats_t* stats,
+                           const jitter_stats_t* jitter_stats,
+                           uint32_t ssrc);
 
 void net_sync_stop_record(Sessions &sessions,
                           const std::shared_ptr<hmp_backend::Request> &req,
