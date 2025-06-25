@@ -707,6 +707,7 @@ int sync_multi_play(Sessions &sessions,
   }
 
   rtp_session_set_local_addr(rtp_session, "0.0.0.0", req->port_local(), -1);
+  rtp_session_enable_rtcp(rtp_session, TRUE);
   rtp_session_set_symmetric_rtp(rtp_session, true);
 
   rtp_session_set_remote_addr(rtp_session, req->ip_remote().c_str(),
