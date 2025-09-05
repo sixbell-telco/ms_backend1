@@ -6,18 +6,20 @@
 #include <mediastreamer2/msrtp.h>
 #include <mediastreamer2/msticker.h>
 #include <ortp/rtpsession.h>
-#include "ortp/rtp.h"
-#include "ortp/rtcp.h"
 
 #include <boost/asio.hpp>
 
 #include "Sessions.hpp"
 #include "hmp_backend.pb.h"
+#include "ortp/rtcp.h"
+#include "ortp/rtp.h"
 
-void write_rtp_stats_to_csv(const std::string& session_id, 
-                           const rtp_stats_t* stats,
-                           const jitter_stats_t* jitter_stats,
-                           uint32_t ssrc);
+void write_rtp_stats_to_csv(const std::string &session_id,
+                            const rtp_stats_t *stats,
+                            const jitter_stats_t *jitter_stats, uint32_t ssrc);
+
+void answer_start_playing_done(const std::shared_ptr<hmp_backend::Request> &req,
+                               boost::asio::ip::tcp::socket &socket);
 
 void net_sync_stop_record(Sessions &sessions,
                           const std::shared_ptr<hmp_backend::Request> &req,
@@ -57,7 +59,7 @@ void net_sync_multi_play(Sessions &sessions,
                          boost::asio::ip::tcp::socket &socket);
 int sync_play(Sessions &sessions,
               const std::shared_ptr<hmp_backend::Request> &req,
-              MSFactory *factory);
+              MSFactory *factory, boost::asio::ip::tcp::socket &socket);
 int sync_multi_play(Sessions &sessions,
                     const std::shared_ptr<hmp_backend::Request> &req,
                     MSFactory *factory);
