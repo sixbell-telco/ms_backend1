@@ -25,6 +25,8 @@ message Request {
     STOP_FAX_CED_DETECTION = 15;
     SEND_DTMF = 16;
     MULTI_PLAY = 17;
+    START_MINIO = 18;
+    STOP_MINIO = 19;
   }
 
   enum DTMFType {
@@ -42,6 +44,7 @@ message Request {
     bool bargein = 2;
     DTMFType dtmf_type = 3;
     int32 bargein_mask = 4;
+    int32 pl_digits = 5;
   }
 
   message SendDTMF {
@@ -61,6 +64,7 @@ message Request {
 
   message StartDTMF {
     DTMFType type = 1;
+    int32 pl_digits = 2;
   }
 
   message StartBridge {
@@ -106,6 +110,9 @@ message Response {
     STOP_CED_DETECTION_DONE = 16;
     SEND_DTMF_DONE = 17;
     SEND_DTMF_ERROR = 18;
+    START_MINIO_DONE = 19;
+    STOP_MINIO_DONE = 20;
+    START_PLAYING_DONE = 21;
   }
 
   message NotifyDtmf {
