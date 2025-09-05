@@ -46,6 +46,26 @@ void answer_start_record_done(const std::shared_ptr<hmp_backend::Request> &req,
   }
 }
 
+void answer_start_playing_done(const std::shared_ptr<hmp_backend::Request> &req,
+                               boost::asio::ip::tcp::socket &socket) {
+  auto resp{std::make_shared<hmp_backend::Response>()};
+  resp->set_type(hmp_backend::Response_ResponseType::
+                     Response_ResponseType_START_PLAYING_DONE);
+  resp->set_session_id(req->session_id());
+
+  std::vector<uint8_t> writebuf;
+  PackedMessage<hmp_backend::Response> resp_msg(resp);
+  resp_msg.pack(writebuf);
+
+  try {
+    boost::asio::write(socket, boost::asio::buffer(writebuf));
+  } catch (std::exception &e) {
+    BOOST_LOG_TRIVIAL(error)
+        << "[" << static_cast<const char *>(__FUNCTION__) << "]["
+        << req->session_id() << "][" << e.what() << "]";
+  }
+}
+
 void sync_stop_record(Sessions &sessions,
                       const std::shared_ptr<hmp_backend::Request> &req) {
   BOOST_LOG_TRIVIAL(info) << "[" << static_cast<const char *>(__FUNCTION__)
@@ -133,20 +153,21 @@ int sync_start_record(Sessions &sessions,
 
   RTPPayload p{static_cast<RTPPayload>(req->payload_type())};
   switch (p) {
-  case RTPPayload::G729: {
-    rtp_profile_set_payload(&rtp_profile, req->payload_type(),
-                            &payload_type_g729);
-    break;
-  }
+    case RTPPayload::G729: {
+      rtp_profile_set_payload(&rtp_profile, req->payload_type(),
+                              &payload_type_g729);
+      break;
+    }
 
-  default: {
-    BOOST_LOG_TRIVIAL(error)
-        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-        << "[" << req->session_id() << "] this backend does not support codec["
-        << static_cast<int>(p) << "]";
+    default: {
+      BOOST_LOG_TRIVIAL(error)
+          << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+          << "[" << req->session_id()
+          << "] this backend does not support codec[" << static_cast<int>(p)
+          << "]";
 
-    return FAIL;
-  }
+      return FAIL;
+    }
   }
 
   auto pt{rtp_profile_get_payload(&rtp_profile, req->payload_type())};
@@ -198,6 +219,7 @@ int sync_start_record(Sessions &sessions,
     return FAIL;
   }
 
+  rtp_session_enable_rtcp(rtp_session, TRUE);
   rtp_session_set_local_addr(rtp_session, "0.0.0.0", req->port_local(), -1);
   rtp_session_set_symmetric_rtp(rtp_session, true);
 
@@ -387,7 +409,7 @@ void net_sync_multi_play(Sessions &sessions,
 void net_sync_play(Sessions &sessions,
                    const std::shared_ptr<hmp_backend::Request> &req,
                    MSFactory *factory, boost::asio::ip::tcp::socket &socket) {
-  sync_play(sessions, req, factory);
+  sync_play(sessions, req, factory, socket);
 
   std::shared_ptr<hmp_backend::Response> resp(new hmp_backend::Response);
   resp->set_type(
@@ -413,7 +435,7 @@ void net_sync_play(Sessions &sessions,
 
 int sync_play(Sessions &sessions,
               const std::shared_ptr<hmp_backend::Request> &req,
-              MSFactory *factory) {
+              MSFactory *factory, boost::asio::ip::tcp::socket &socket) {
   RtpProfile rtp_profile;
 
   auto &data{session_factory(sessions, req->session_id())};
@@ -428,20 +450,21 @@ int sync_play(Sessions &sessions,
 
   RTPPayload p{static_cast<RTPPayload>(req->payload_type())};
   switch (p) {
-  case RTPPayload::G729: {
-    rtp_profile_set_payload(&rtp_profile, req->payload_type(),
-                            &payload_type_g729);
-    break;
-  }
+    case RTPPayload::G729: {
+      rtp_profile_set_payload(&rtp_profile, req->payload_type(),
+                              &payload_type_g729);
+      break;
+    }
 
-  default: {
-    BOOST_LOG_TRIVIAL(error)
-        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-        << "[" << req->session_id() << "] this backend does not support codec["
-        << static_cast<int>(p) << "]";
+    default: {
+      BOOST_LOG_TRIVIAL(error)
+          << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+          << "[" << req->session_id()
+          << "] this backend does not support codec[" << static_cast<int>(p)
+          << "]";
 
-    return FAIL;
-  }
+      return FAIL;
+    }
   }
 
   auto pt{rtp_profile_get_payload(&rtp_profile, req->payload_type())};
@@ -493,7 +516,7 @@ int sync_play(Sessions &sessions,
     return FAIL;
   }
 
-  rtp_session_rtcp_enabled(rtp_session);
+  rtp_session_enable_rtcp(rtp_session, TRUE);
   rtp_session_set_symmetric_rtp(rtp_session, true);
 
   rtp_session_set_local_addr(rtp_session, "0.0.0.0", req->port_local(),
@@ -556,6 +579,13 @@ int sync_play(Sessions &sessions,
   // UserData ud;
   ms_filter_add_notify_callback(fplayer, (MSFilterNotifyFunc)play_filter_cb,
                                 &data, TRUE);
+
+  // Send START_PLAYING_DONE response asynchronously just before starting to
+  // play
+  auto fut = std::async(std::launch::async, [&req, &socket]() {
+    answer_start_playing_done(req, socket);
+  });
+
   BOOST_LOG_TRIVIAL(trace) << "[" << static_cast<const char *>(__FUNCTION__)
                            << "]"
                            << "[" << req->session_id() << "] waiting...";
@@ -640,20 +670,21 @@ int sync_multi_play(Sessions &sessions,
 
   RTPPayload p{static_cast<RTPPayload>(req->payload_type())};
   switch (p) {
-  case RTPPayload::G729: {
-    rtp_profile_set_payload(&rtp_profile, req->payload_type(),
-                            &payload_type_g729);
-    break;
-  }
+    case RTPPayload::G729: {
+      rtp_profile_set_payload(&rtp_profile, req->payload_type(),
+                              &payload_type_g729);
+      break;
+    }
 
-  default: {
-    BOOST_LOG_TRIVIAL(error)
-        << "[" << static_cast<const char *>(__FUNCTION__) << "]"
-        << "[" << req->session_id() << "] this backend does not support codec["
-        << static_cast<int>(p) << "]";
+    default: {
+      BOOST_LOG_TRIVIAL(error)
+          << "[" << static_cast<const char *>(__FUNCTION__) << "]"
+          << "[" << req->session_id()
+          << "] this backend does not support codec[" << static_cast<int>(p)
+          << "]";
 
-    return FAIL;
-  }
+      return FAIL;
+    }
   }
 
   auto pt{rtp_profile_get_payload(&rtp_profile, req->payload_type())};
@@ -706,6 +737,7 @@ int sync_multi_play(Sessions &sessions,
   }
 
   rtp_session_set_local_addr(rtp_session, "0.0.0.0", req->port_local(), -1);
+  rtp_session_enable_rtcp(rtp_session, TRUE);
   rtp_session_set_symmetric_rtp(rtp_session, true);
 
   rtp_session_set_remote_addr(rtp_session, req->ip_remote().c_str(),
@@ -904,7 +936,7 @@ void write_rtp_stats_to_csv(const std::string &session_id,
   auto now = std::chrono::system_clock::now();
   auto now_time_t = std::chrono::system_clock::to_time_t(now);
   std::string timestamp = std::ctime(&now_time_t);
-  timestamp = timestamp.substr(0, timestamp.length() - 1); // Remove newline
+  timestamp = timestamp.substr(0, timestamp.length() - 1);  // Remove newline
 
   // Write CSV header
   std::cout << "timestamp,session_id,ssrc,packets_sent,packets_recv,packets_"
